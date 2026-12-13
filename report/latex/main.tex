@@ -1,0 +1,417 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black,citecolor=blue!60!black]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\graphicspath{{figures/}}
+
+\title{\textbf{Building and Deploying an Explainable ML Application}\\[4pt]
+\large Credit Card Default Risk with LightGBM, SHAP and LIME\\[2pt]
+\normalsize Machine Learning \textendash{} Project 2}
+\author{
+\begin{tabular}{lc}
+Asad Tariq & 36378\\
+Mahad Munir & 36379\\
+Ahmed Ali Sheikh & 36401
+\end{tabular}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\begin{tabular}{rl}
+\textbf{Live application:} & \url{https://credit-xai-asadatf.streamlit.app}\\
+\textbf{GitHub repository:} & \url{https://github.com/Asadatf/credit-risk-xai}\\
+\textbf{Dataset:} & \href{https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients}{UCI Default of Credit Card Clients}
+\end{tabular}
+\end{center}
+
+\begin{abstract}
+\noindent
+We built a web application that estimates how likely a credit card client is to default on next month's payment and explains each estimate.
+A tuned LightGBM model (test ROC-AUC $0.781$) beats an L1 logistic regression baseline ($0.765$) by $0.016$ AUC.
+Every prediction is explained with interventional TreeSHAP and LIME, together with diagnostics that show how far each explanation can be trusted.
+Over 30 random test clients, SHAP reconstructs the prediction exactly (absolute error $<10^{-8}$).
+LIME reaches only a moderate fidelity (mean $R^2 = 0.51$): a study of 32 LIME settings shows that a linear surrogate cannot fit the step-shaped tree ensemble much better.
+The two methods share 39\% of their top-3 features on average, and agree on direction for 96\% of the shared features.
+The Streamlit application loads saved artifacts and never retrains.
+\end{abstract}
+
+%=====================================================================
+\section{Modeling workflow}
+%=====================================================================
+
+\subsection{Problem description}
+The task is binary classification: will a Taiwanese credit card client default on next month's payment?
+The intended user is a credit analyst reviewing one client at a time.
+The analyst needs a risk figure, a decision against a threshold, and reasons that can be checked and defended.
+Explanations matter here because a credit decision must be justified to the client and to a reviewer.
+
+\subsection{Dataset characteristics}
+The UCI dataset has 30{,}000 clients, 23 input features and no missing values; 22.1\% of clients default.
+It therefore meets the brief (at least 25{,}000 rows and more than 15 useful features).
+Table~\ref{tab:features} groups the features.
+
+\begin{table}[H]
+\centering\small
+\caption{Input features. Repayment status codes: $-2$ no credit used, $-1$ paid in full, $0$ revolving (minimum paid), $k$ = $k$ months late.}
+\label{tab:features}
+\begin{tabularx}{\linewidth}{lLL}
+\toprule
+Group & Features & Meaning\\
+\midrule
+Profile & LIMIT\_BAL, SEX, EDUCATION, MARRIAGE, AGE & Credit limit (NT\$) and demographics\\
+Repayment status & PAY\_1 \dots{} PAY\_6 (Sep $\rightarrow$ Apr 2005) & Months late per month\\
+Bill amounts & BILL\_AMT1 \dots{} BILL\_AMT6 & Statement balance per month (NT\$)\\
+Payments & PAY\_AMT1 \dots{} PAY\_AMT6 & Amount paid per month (NT\$)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Exploratory analysis and cleaning}
+\begin{itemize}
+  \item \textbf{Undocumented codes.} EDUCATION takes values 0, 5 and 6 (345 rows) and MARRIAGE takes 0 (54 rows), none of which are in the data dictionary. We merged them into the existing ``other'' category.
+  \item \textbf{Repayment status is the strongest signal} (Cram\'er's V from 0.42 for PAY\_1 down to 0.25). The default rate rises from 12.8\% for revolving clients to 33.9\% at one month late and 69.1\% at two months late (Figure~\ref{fig:eda}).
+  \item \textbf{Skew and redundancy.} Payment amounts are heavily right-skewed (skewness up to 30), and the six bill amounts correlate 0.89--0.95 with each other. 1{,}930 clients have a negative bill (a credit balance), which is valid and was kept.
+  \item \textbf{Imbalance.} With 22\% positives, accuracy is a weak metric (always predicting ``no default'' gives 77.9\%), so we optimise ROC-AUC and report PR-AUC and F1.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\linewidth]{default_rate_by_pay1.png}\hfill
+\includegraphics[width=0.48\linewidth]{corr_heatmap.png}
+\caption{Left: default rate by September repayment status. Right: feature correlations; the bill amounts form a tightly correlated block.}
+\label{fig:eda}
+\end{figure}
+
+\subsection{Preprocessing experiments}
+We split the data once, 80/20, stratified on the target with seed 42 (24{,}000 training and 6{,}000 test rows).
+All preprocessing sits inside scikit-learn pipelines, so every transformation is learned on the training folds only and nothing leaks from validation or test data.
+We then compared 12 preprocessing variants with 5-fold stratified CV on the same folds (Table~\ref{tab:prep}).
+
+\begin{table}[H]
+\centering\small
+\caption{Preprocessing variants, 5-fold CV ROC-AUC on the training set.}
+\label{tab:prep}
+\begin{tabular}{llcc}
+\toprule
+Model family & Variant & Features & CV AUC\\
+\midrule
+Logistic regression & Integer codes, raw scale & 23 & 0.726\\
+ & One-hot SEX / EDUCATION / MARRIAGE & 23 & 0.727\\
+ & + one-hot repayment codes & 23 & 0.769\\
+ & + signed log of money columns & 23 & 0.775\\
+ & + engineered ratios (utilisation, payment ratio, \dots) & 30 & \textbf{0.780}\\
+ & \quad drop SEX, MARRIAGE & 28 & 0.780\\
+ & \quad drop BILL\_AMT2--6 & 25 & 0.780\\
+\midrule
+Gradient boosting & Raw 23 features & 23 & 0.783\\
+ & + engineered ratios & 30 & \textbf{0.786}\\
+ & Raw, drop SEX, MARRIAGE & 21 & 0.782\\
+ & Raw, drop BILL\_AMT2--6 & 18 & 0.783\\
+ & Raw, drop all BILL\_AMT & 17 & 0.778\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Logistic regression needed one-hot repayment codes, log transforms and ratios to come close to the trees.
+Trees gained only 0.003 AUC from engineered features.
+We therefore gave the black box the \textbf{raw 23 features}, so its explanations speak in the analyst's own columns, and gave the baseline the best linear pipeline.
+
+\subsection{Model experiments and hyperparameter selection}
+We tuned two interpretable models and four black boxes with \texttt{RandomizedSearchCV}, 5-fold stratified CV and ROC-AUC as the objective.
+Every trial is saved in \texttt{results/experiments/tuning\_*.csv}.
+The decision threshold (0.285) was chosen to maximise F1 on out-of-fold training predictions, not on the test set.
+
+\begin{table}[H]
+\centering\small
+\caption{Hyperparameter search and selected settings.}
+\label{tab:tuning}
+\begin{tabularx}{\linewidth}{lcL}
+\toprule
+Model & Trials & Selected hyperparameters\\
+\midrule
+LightGBM (chosen) & 40 & 264 trees, 28 leaves, learning rate 0.024, $\lambda_2 = 18.7$, subsample 0.89, column sample 0.73, min.\ 54 samples per leaf\\
+XGBoost & 40 & 515 trees, depth 5, learning rate 0.012, min.\ child weight 25, subsample 0.55, column sample 0.50, scale\_pos\_weight 3.5\\
+Random forest & 25 & 300 trees, unlimited depth, max.\ features 0.36, min.\ 53 samples per leaf, balanced class weights\\
+MLP & 15 & hidden layers (64, 32), $\alpha = 0.079$, learning rate 0.0008\\
+Logistic regression & 30 & L1 penalty, $C = 0.28$, balanced class weights\\
+Decision tree & 40 & depth 6, entropy, min.\ 290 samples per leaf\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Final predictive performance}
+Each tuned model was scored once on the 6{,}000 held-out test rows (Table~\ref{tab:results}, Figure~\ref{fig:models}).
+LightGBM has the best CV AUC, so we selected it before looking at the test set; it also has the best test AUC and the best Brier score.
+
+\begin{table}[H]
+\centering\small
+\caption{Cross-validation and held-out test results.}
+\label{tab:results}
+\begin{tabular}{llccccc}
+\toprule
+Model & Role & CV AUC & Train AUC & Test AUC & Test PR-AUC & Brier\\
+\midrule
+LightGBM & black box, chosen & \textbf{0.787} & 0.841 & \textbf{0.781} & \textbf{0.559} & \textbf{0.135}\\
+XGBoost & black box & 0.786 & 0.824 & 0.780 & 0.558 & 0.179\\
+Random forest & black box & 0.786 & 0.849 & 0.776 & 0.553 & 0.175\\
+MLP & black box & 0.777 & 0.796 & 0.769 & 0.544 & 0.137\\
+Logistic regression & baseline & 0.777 & 0.781 & 0.765 & 0.532 & 0.185\\
+Decision tree & interpretable & 0.767 & 0.775 & 0.758 & 0.522 & 0.137\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{model_comparison.pdf}
+\caption{CV and test ROC-AUC. All black boxes beat the interpretable models, but the margin is small.}
+\label{fig:models}
+\end{figure}
+
+At the 0.285 threshold LightGBM reaches 79.1\% accuracy, 52.5\% precision, 56.5\% recall and an F1 of 0.545 on the test set.
+The gap between train AUC (0.841) and CV AUC (0.787) is moderate; the strong L2 penalty and minimum leaf size keep it in check.
+
+\subsection{Accuracy versus interpretability}
+The black box buys a small but consistent gain: $+0.016$ test AUC and $+0.027$ PR-AUC over logistic regression.
+We judge that the gain justifies the black box here, for three reasons.
+\begin{itemize}
+  \item \textbf{Better calibration.} LightGBM's Brier score is 0.135 against 0.185, so the percentage shown to the analyst is closer to the real default rate. The baseline's balanced class weights inflate its probabilities.
+  \item \textbf{No feature engineering.} The baseline needed one-hot codes, log transforms and ratios to come close. LightGBM reads the raw columns, which keeps explanations in the analyst's terms.
+  \item \textbf{Exact explanations are cheap.} TreeSHAP gives exact Shapley values for tree models in milliseconds, which recovers much of the lost transparency case by case.
+\end{itemize}
+The price is that no single coefficient table describes the model, and LIME's linear view of it is only partly faithful (Section~\ref{sec:xai}).
+For a regulator who needs one global rule, the logistic regression would be the safer choice at a cost of 0.016 AUC.
+
+%=====================================================================
+\section{Explainability findings}\label{sec:xai}
+%=====================================================================
+
+\subsection{Implementation}
+Both methods explain the same output: LightGBM's \textbf{probability of default}, on a 0--1 scale, in terms of the 23 original input features.
+
+\paragraph{SHAP.} We use interventional TreeSHAP: \texttt{shap.TreeExplainer} with interventional feature perturbation, the model output set to probability, and a background of 100 training rows.
+This is the basic Shapley value from the course: each feature's fair share of the gap between the average prediction and this client's prediction.
+No KernelSHAP, interaction values or conditional SHAP are used.
+The baseline is $\phi_0 = \mathbb{E}[f(X)] = 0.212$, and local accuracy is checked for every prediction:
+\begin{equation}
+\phi_0 + \sum_{j=1}^{23} \phi_j = f(x), \qquad \text{error} = \Bigl|\phi_0 + \sum_j \phi_j - f(x)\Bigr|.
+\end{equation}
+
+\paragraph{LIME.} \texttt{LimeTabularExplainer} in regression mode on $P(\text{default})$, with 5{,}000 perturbed samples drawn around the client (continuous features, \texttt{sample\_around\_instance=True}) and the default kernel width $0.75\sqrt{23} \approx 3.6$.
+We report the weighted fidelity $R^2$ of the local linear surrogate, together with the surrogate's prediction and the black box's prediction at the client.
+
+\paragraph{Agreement.} Each feature's LIME importance is its weight times the client's standardised value; SHAP importance is $\phi_j$.
+We rank features by absolute importance and take the top 3 from each method.
+\emph{Top-3 agreement} is the number of shared features divided by 3.
+\emph{Directional agreement} is the share of shared features that both methods push in the same direction.
+
+\subsection{Summary over 30 test observations}
+We drew 30 random clients from the held-out test set (seed 2026). Table~\ref{tab:eval} summarises the diagnostics.
+
+\begin{table}[H]
+\centering\small
+\caption{Explanation diagnostics on 30 random test clients.}
+\label{tab:eval}
+\begin{tabular}{lccc}
+\toprule
+Metric & Mean & Median & Range\\
+\midrule
+LIME fidelity $R^2$ & 0.508 & 0.516 & 0.43 -- 0.58\\
+$|$LIME surrogate $-$ black box$|$ (probability) & 0.108 & 0.101 & 0.01 -- 0.29\\
+SHAP reconstruction absolute error & $<10^{-8}$ & $<10^{-8}$ & $10^{-10}$ -- $10^{-8}$\\
+Top-3 agreement & 0.39 & 0.33 & 0 -- 0.67\\
+Directional agreement (shared features) & 0.96 & 1.00 & 0 -- 1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+SHAP is exact, as theory predicts for TreeSHAP.
+LIME is only moderately faithful, and the two methods agree on direction far more often than on ranking.
+
+\subsection{Representative cases}
+
+\begin{table}[H]
+\centering\small
+\caption{Three representative cases from the evaluation.}
+\label{tab:cases}
+\begin{tabularx}{\linewidth}{lcccLLc}
+\toprule
+Case & Client & $P$(default) & LIME $R^2$ & Top 3, LIME & Top 3, SHAP & Agree\\
+\midrule
+High fidelity, agreement & 2154 & 0.331 & 0.58 & PAY\_1, PAY\_2, LIMIT\_BAL & PAY\_2, LIMIT\_BAL, BILL\_AMT1 & 2/3\\
+Low fidelity & 4525 & 0.093 & 0.43 & PAY\_AMT1, LIMIT\_BAL, PAY\_5 & LIMIT\_BAL, PAY\_4, PAY\_1 & 1/3\\
+Disagreement & 4539 & 0.310 & 0.48 & PAY\_1, PAY\_4, MARRIAGE & BILL\_AMT1, PAY\_AMT3, PAY\_AMT1 & 0/3\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Case 1: high fidelity and strong agreement (client 2154, defaulted).}
+The client was one month late in September and two months late in August, paid nothing in September, and has a low NT\$30{,}000 limit.
+Both methods name the late payments and the limit, both push them the same way, and the surrogate differs from the model by only 0.06.
+Figure~\ref{fig:waterfall} shows the SHAP decomposition: from the 0.212 baseline, the August delay adds 0.08 and the low limit adds 0.05, reaching 0.331.
+The risk is driven by a few strong, roughly additive signals, which a linear surrogate can capture.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{shap_waterfall_2154.pdf}
+\caption{SHAP waterfall for client 2154 (probability scale). Baseline + $\sum\phi_j$ = 0.331 = model output.}
+\label{fig:waterfall}
+\end{figure}
+
+\paragraph{Case 2: low fidelity (client 4525, repaid).}
+This client has a NT\$500{,}000 limit and a mixed history: up to date recently but two months late in June.
+The model gives 9\%, while LIME's surrogate says 19\%.
+A straight line cannot represent ``late once, three months ago, but fine since'', which the trees encode as an interaction.
+LIME therefore spreads weight onto the recent payment amount, while SHAP credits the high limit and the June delay.
+
+\paragraph{Case 3: substantial disagreement (client 4539, repaid).}
+The card is almost dormant: NT\$326 billed and paid in full every month for six months.
+SHAP attributes the elevated risk (31\%) to these tiny, regular amounts: the model has learned that near-zero activity is unusual.
+LIME's perturbations move each feature independently over its full range, so its neighbourhood is dominated by repayment codes and it misses this pattern (surrogate 18\%).
+The disagreement is a warning that LIME's linear view is unreliable for clients far from typical behaviour.
+
+\subsection{Seed stability}
+We reran LIME with seeds 0--4 on the low-fidelity client 4525 and, for contrast, on client 2154.
+\begin{itemize}
+  \item \textbf{Client 2154:} the top 3 (PAY\_1, PAY\_2, LIMIT\_BAL) was identical across all five seeds.
+  \item \textbf{Client 4525:} PAY\_AMT1 ranked first in every run and PAY\_5 was always in the top 3, but the third feature switched between LIMIT\_BAL (2 runs), PAY\_4 (2 runs) and EDUCATION (1 run). $R^2$ ranged from 0.43 to 0.46. The weights of LIMIT\_BAL and EDUCATION varied by 36\% and 39\% (coefficient of variation), against 7--13\% for the top two.
+\end{itemize}
+The most important features are stable, but the lower ranks are not when the surrogate fits poorly: low fidelity and unstable lower ranks go together.
+
+\subsection{Why LIME fidelity stays near 0.5}
+To check whether low fidelity was a setup problem, we re-ran the 30-client evaluation under 32 LIME settings: probability vs log-odds output, continuous vs binned features, repayment codes as numbers vs categories, and four kernel widths (Figure~\ref{fig:lime}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{lime_settings.pdf}
+\caption{Mean LIME fidelity across settings. No setting reaches the 0.7 rule of thumb.}
+\label{fig:lime}
+\end{figure}
+
+\begin{itemize}
+  \item The log-odds scale helped slightly (0.54).
+  \item Binning features or treating repayment codes as categories roughly halved $R^2$, although it raised top-3 agreement to 0.64.
+  \item A kernel width of 0.5 leaves almost no sample with meaningful weight, so $R^2$ collapses to 0.
+\end{itemize}
+LightGBM is a sum of 264 trees, so its output is a step function of each feature; a linear surrogate can only average over the steps.
+We kept the course setup (probability scale, continuous features, default width), treat SHAP as the primary explanation, and show LIME's $R^2$ beside its weights.
+
+\subsection{Limitations}
+\begin{itemize}
+  \item \textbf{Explanations are not causes.} They describe what the model uses, not what drives default; raising a limit would not by itself lower risk.
+  \item \textbf{Interventional SHAP breaks correlations.} The bill amounts correlate at 0.89--0.95, but background sampling treats them independently, so credit can be split among them in unrealistic ways.
+  \item \textbf{LIME is only partly faithful} ($R^2 \approx 0.5$), and its lower-ranked features change between seeds.
+  \item \textbf{Old, local data.} One Taiwanese bank in 2005; the model would need retraining and fairness checks before real use.
+  \item \textbf{Protected attributes.} SEX, MARRIAGE and AGE are inputs. Dropping SEX and MARRIAGE cost under 0.001 CV AUC, so a production version should drop them.
+  \item \textbf{Moderate discrimination.} At the 0.285 threshold, 47\% of flagged clients do not default. The app supports an analyst; it does not replace one.
+\end{itemize}
+
+%=====================================================================
+\section{Application and deployment}
+%=====================================================================
+
+\subsection{Interface design}
+The application is designed for a credit analyst, not a data scientist. The design went through three rounds:
+\begin{enumerate}
+  \item A first set of mock-ups was rejected because it looked dated and named LIME and SHAP to the end user.
+  \item All-light, all-dark and a first hybrid version followed; in the first hybrid the dark and light parts did not match.
+  \item The final design uses a charcoal input panel and a light review sheet, one blue accent for controls, and red/blue for factors that raise or lower risk.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\linewidth]{app_main.jpg}\hfill
+\includegraphics[width=0.49\linewidth]{app_modelcheck.jpg}
+\caption{Left: analyst view with risk, verdict, three reasons and factor chart. Right: the Model check panel with SHAP and LIME.}
+\label{fig:app}
+\end{figure}
+
+The analyst flow is:
+\begin{enumerate}
+  \item Load a preset (low risk, late payer, random test client) or enter a client in the sidebar.
+  \item \textbf{Validation:} impossible values are rejected (limit $\leq 0$, age outside 18--100, negative payments); values outside the training range raise a warning, because the model would be extrapolating.
+  \item \textbf{Prediction:} the probability of default with the class probabilities, a verdict against the 0.285 threshold, the three strongest reasons in plain sentences, and a chart of how each factor moved the risk.
+  \item \textbf{Model check:} SHAP and LIME bar charts; the SHAP baseline, reconstruction and absolute error; LIME $R^2$, black-box and surrogate predictions; top-3 and directional agreement; the SHAP waterfall; and a plain-language reading with its limitations.
+\end{enumerate}
+
+\subsection{Deployment architecture}
+\begin{enumerate}
+  \item Code, artifacts and pinned dependencies live on the \texttt{main} branch on GitHub.
+  \item Streamlit Community Cloud builds the app from \texttt{requirements.txt} on Python 3.12; every push to \texttt{main} redeploys it.
+  \item At start-up the app loads the model, the explainers and their metadata once, in about 1\,s, with \texttt{st.cache\_resource}.
+  \item Each submitted client is validated, scored and explained in about 0.07\,s; results are cached per input (\texttt{st.cache\_data}).
+\end{enumerate}
+
+\subsection{Basic MLOps practices}
+\begin{itemize}
+  \item \textbf{No retraining at inference.} The app only loads \texttt{model.joblib}, \texttt{explainers.joblib} and \texttt{model\_meta.json} (threshold, feature ranges, SHAP baseline).
+  \item \textbf{Experiment records.} Every preprocessing variant, tuning trial, test result and explanation run is saved as CSV or JSON under \texttt{results/}.
+  \item \textbf{Reproducibility.} Fixed seeds (42 for split and tuning, 2026 for the evaluation sample, 0--4 for stability); pinned versions in \texttt{requirements.txt}; six numbered scripts (\texttt{src/s01}--\texttt{s06}) rebuild everything in about 20 minutes; the README gives the exact commands.
+\end{itemize}
+
+\subsection{Deployment challenges and resolutions}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{LLL}
+\toprule
+Challenge & Cause & Resolution\\
+\midrule
+XGBoost 3.x failed to import & Clash with the older OpenMP library of the Anaconda Python we used & Pinned XGBoost 2.1.4\\
+scikit-learn 1.10 rejected \texttt{penalty} & API change: the L1/L2 mix is set with \texttt{l1\_ratio} & Searched \texttt{l1\_ratio} $\in \{0, 1\}$\\
+LIME fidelity stuck near 0.5 & Step-shaped tree ensemble vs linear surrogate & 32-setting study; SHAP primary; LIME $R^2$ shown\\
+Slow SHAP with a large background & Interventional TreeSHAP cost grows with background size & Fixed 100-row training background\\
+App subdomain already taken & \texttt{credit-risk-xai} in use & Deployed as \texttt{credit-xai-asadatf}\\
+Light input boxes on the dark sidebar after deployment & Streamlit 1.68's new select widget takes the page background & Targeted CSS and redeployed\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================================
+\section{Links and team notes}
+%=====================================================================
+
+\subsection{Links}
+\begin{itemize}
+  \item Deployed application: \url{https://credit-xai-asadatf.streamlit.app}
+  \item GitHub repository: \url{https://github.com/Asadatf/credit-risk-xai}
+\end{itemize}
+
+\subsection{Individual contributions}
+Each member owned one part of the pipeline end to end; all three reviewed the final results and the application together.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{llL}
+\toprule
+Member & ERP & Contribution\\
+\midrule
+Asad Tariq & 36378 & LIME pipeline (fidelity, surrogate vs black box), LIME seed stability and the 32-setting LIME study; application design and Streamlit build; input validation; saved artifacts; GitHub repository; Streamlit Cloud deployment; report editing\\
+Mahad Munir & 36379 & Dataset choice; EDA and cleaning; preprocessing experiments; hyperparameter tuning of the six models; test evaluation; accuracy vs interpretability analysis\\
+Ahmed Ali Sheikh & 36401 & SHAP pipeline (TreeSHAP, baseline and reconstruction check); top-3 and directional agreement; 30-observation evaluation; representative case analysis; limitations\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Declaration of AI tools}
+We used Claude Code (Anthropic, model Claude Opus 5.5) as a coding and writing assistant.
+It helped write the pipeline scripts, the explanation module and the Streamlit app, run the experiments, draft the app designs and draft this report.
+We chose the dataset, approved each design, and checked the results against the saved records in \texttt{results/}; every number in this report comes from those files.
+All group members understand the implementation, the experimental results and the explanations presented here, and take responsibility for the submitted work.
+
+\end{document}

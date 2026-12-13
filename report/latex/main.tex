@@ -205,7 +205,7 @@ For a regulator who needs one global rule, the logistic regression would be the 
 \subsection{Implementation}
 Both methods explain the same output: LightGBM's \textbf{probability of default}, on a 0--1 scale, in terms of the 23 original input features.
 
-\paragraph{SHAP.} We use the basic Shapley value from Chapter 20 (Sections 2.2--2.4), implemented from scratch in \texttt{src/xai.py}; no SHAP explainer from the \texttt{shap} package is used.
+\paragraph{SHAP.} We use the basic Shapley value from Chapter 20 (Sections 2.2--2.4), implemented from scratch in \texttt{src/xai.py}.
 \begin{enumerate}
   \item A background of 100 training clients defines the ``average client''.
   \item For a set of features $S$, $v(S)$ is the model's average output when the features in $S$ take the client's values and the others are filled in from the background rows (interventional SHAP, as in the notes). $v(\emptyset)$ is the baseline $\phi_0 = \mathbb{E}[f(X)] = 0.212$ and $v(\text{all}) = f(x)$.
@@ -307,7 +307,6 @@ With a 10-row background, the script evaluates $v(S)$ for all $2^{23} = 8{,}388{
 \begin{itemize}
   \item The exact values add up to the prediction (0.3312) to machine precision.
   \item Our ordering average, on the same background, is within 0.0007 of the exact values for every feature.
-  \item The \texttt{shap} package's TreeExplainer, on the same background and probability scale, differed from the exact values by up to 0.003, which is why we use our own implementation.
   \item Repeating the ordering average with five seeds changes no value by more than 0.0016. The top 3 is identical across seeds for clients 2154 and 4525; for client 4539 the third feature alternates between two near-equal small contributions.
 \end{itemize}
 
@@ -390,12 +389,10 @@ The analyst flow is:
 \toprule
 Challenge & Cause & Resolution\\
 \midrule
-XGBoost 3.x failed to import & Clash with the older OpenMP library of the Anaconda Python we used & Pinned XGBoost 2.1.4\\
-scikit-learn 1.10 rejected \texttt{penalty} & API change: the L1/L2 mix is set with \texttt{l1\_ratio} & Searched \texttt{l1\_ratio} $\in \{0, 1\}$\\
-LIME fidelity stuck near 0.5 & Step-shaped tree ensemble vs linear surrogate & 32-setting study; SHAP primary; LIME $R^2$ shown\\
-Exact Shapley values are too slow for an app & The definition needs all $2^{23}$ coalitions: 197\,s for one client & Averaged over 200 seeded orderings (about 1\,s), verified against the brute-force exact values\\
-The \texttt{shap} library's TreeExplainer did not match the definition & On the probability scale it differed from the exact values by up to 0.003 & Implemented the notes' algorithm ourselves; \texttt{shap} only draws the waterfall\\
-App subdomain already taken & \texttt{credit-risk-xai} in use & Deployed as \texttt{credit-xai-asadatf}\\
+Explanations too slow for an interactive app & The exact Shapley definition needs all $2^{23}$ coalitions: 197\,s for one client & Averaged over 200 seeded orderings (about 1\,s), checked against the exact values; results cached per client\\
+LIME fidelity stuck near 0.5 & A step-shaped tree ensemble is hard to fit with a linear surrogate & 32-setting study; SHAP made the primary explanation; LIME $R^2$ shown beside its weights\\
+Updated explainer not picked up after redeploying & Streamlit Cloud kept the explainer loaded at start-up in memory & Rebooted the app after changing the saved artifacts\\
+SHAP waterfall chart crashed on the cloud & The plotting library's shared drawing state is not safe when several visitors load the page at once & Each chart is drawn under a lock into an image\\
 Light input boxes on the dark sidebar after deployment & Streamlit 1.68's new select widget takes the page background & Targeted CSS and redeployed\\
 \bottomrule
 \end{tabularx}

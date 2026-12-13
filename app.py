@@ -318,16 +318,37 @@ st.markdown(f'''<div class="card" style="margin-top:16px"><h4>Do the two methods
 <p class="sub" style="margin-top:12px">Ranked by absolute importance; shared features count once. Both use the original input fields, so the lists are directly comparable.</p></div>''',
             unsafe_allow_html=True)
 
-with st.expander("SHAP waterfall plot"):
+@st.cache_resource
+def _plot_lock():
+    import threading
+    return threading.Lock()
+
+
+@st.cache_data(max_entries=256, show_spinner=False)
+def waterfall_png(phi: tuple, base_value: float, data: tuple) -> bytes:
+    """Draw the SHAP waterfall to PNG bytes. pyplot keeps global state, and Streamlit serves
+    each visitor in its own thread, so drawing happens under a lock on a fresh figure."""
+    import io
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     import shap
-    expl = shap.Explanation(values=S["phi"].values, base_values=base, data=x.iloc[0].values,
-                            feature_names=[LABELS[f] for f in RAW_FEATURES])
-    shap.plots.waterfall(expl, max_display=10, show=False)
-    fig = plt.gcf(); fig.set_size_inches(8, 5)
-    st.pyplot(fig, clear_figure=True)
+    with _plot_lock():
+        plt.close("all")
+        plt.figure(figsize=(8, 5))
+        expl = shap.Explanation(values=np.array(phi), base_values=base_value, data=np.array(data),
+                                feature_names=[LABELS[f] for f in RAW_FEATURES])
+        shap.plots.waterfall(expl, max_display=10, show=False)
+        fig = plt.gcf()
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png", dpi=130, bbox_inches="tight")
+        plt.close(fig)
+    return buf.getvalue()
+
+
+with st.expander("SHAP waterfall plot"):
+    st.image(waterfall_png(tuple(map(float, S["phi"].values)), float(base),
+                           tuple(map(float, x.iloc[0].values))), width="stretch")
 
 top_reason = LABELS[A["top_shap"][0]].lower()
 st.markdown(f'''<div class="plain"><b>In plain words.</b> The model estimates a {p:.0%} chance that this client misses next month's payment,

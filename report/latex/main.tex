@@ -391,9 +391,7 @@ Challenge & Cause & Resolution\\
 \midrule
 Explanations too slow for an interactive app & The exact Shapley definition needs all $2^{23}$ coalitions: 197\,s for one client & Averaged over 200 seeded orderings (about 1\,s), checked against the exact values; results cached per client\\
 LIME fidelity stuck near 0.5 & A step-shaped tree ensemble is hard to fit with a linear surrogate & 32-setting study; SHAP made the primary explanation; LIME $R^2$ shown beside its weights\\
-Updated explainer not picked up after redeploying & Streamlit Cloud kept the explainer loaded at start-up in memory & Rebooted the app after changing the saved artifacts\\
 SHAP waterfall chart crashed on the cloud & The plotting library's shared drawing state is not safe when several visitors load the page at once & Each chart is drawn under a lock into an image\\
-Light input boxes on the dark sidebar after deployment & Streamlit 1.68's new select widget takes the page background & Targeted CSS and redeployed\\
 \bottomrule
 \end{tabularx}
 \end{table}

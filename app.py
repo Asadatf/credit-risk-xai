@@ -289,8 +289,8 @@ st.markdown(f'''<div class="check"><div style="display:flex;justify-content:spac
 
 m1, m2 = st.columns(2, gap="medium")
 with m1:
-    st.markdown(f'''<div class="card"><h4>SHAP (TreeSHAP, interventional)</h4>
-<p class="sub">Each feature's fair share of the gap between this client and the average of 100 background clients.</p>
+    st.markdown(f'''<div class="card"><h4>SHAP (basic Shapley values)</h4>
+<p class="sub">Each feature's fair share of the gap between this client and the average of 100 background clients: its marginal contribution, averaged over 200 orderings of the features.</p>
 {bars(S["phi"], 6, show_value=False)}
 <div class="stats" style="margin-top:14px">
 <div class="stat"><b>{base:.4f}</b><small>baseline E[f(X)]</small></div>

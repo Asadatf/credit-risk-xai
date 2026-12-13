@@ -3,7 +3,7 @@
 ML course, Project 2: build and deploy an explainable ML application.
 
 Given one credit-card client's last six months of history, the app predicts the probability that the client
-**defaults on next month's payment**. It explains that prediction two ways, with **SHAP** (TreeSHAP) and **LIME**,
+**defaults on next month's payment**. It explains that prediction two ways, with **SHAP** (the basic Shapley value from course Ch20) and **LIME**,
 and shows diagnostics for both: LIME fidelity R², SHAP baseline, reconstruction and error, and top-3 and directional
 agreement between the two.
 
@@ -59,8 +59,13 @@ Every random step uses a fixed seed (split and CV: 42; LIME: 0; 30-row sample: 2
 
 - **No leakage:** an 80/20 stratified split comes first. Every scaler and encoder sits inside a scikit-learn `Pipeline`, so it is
   fitted only on training folds. The decision threshold is chosen on out-of-fold training predictions. The test split is scored once.
-- **SHAP:** `shap.TreeExplainer(model, data=background, feature_perturbation="interventional", model_output="probability")`,
-  with 100 background training clients. Values are on the probability scale, the same output LIME explains.
+- **SHAP:** the basic Shapley value of course Ch20 (Sections 2.2 to 2.4), implemented from scratch in `src/xai.py` (`basic_shapley`),
+  with no shap explainer. v(S) is the average model output with the features in S taken from the client and the rest filled from
+  100 background training clients. Each feature's value is its marginal contribution averaged over orderings of the features.
+  23 features have 23! orderings, so we average over 200 seeded orderings (100 random ones plus their reverses). Local accuracy
+  (baseline + ΣSHAP = prediction) holds exactly. `src/s07_exact_shapley_check.py` enumerates all 2^23 coalitions for one client:
+  the sampled values are within 0.0007 of the exact ones. Values are on the probability scale, the same output LIME explains.
+  The `shap` package is used only to draw the waterfall plot.
 - **LIME:** `LimeTabularExplainer` in regression mode on P(default), with continuous features sampled around the client,
   the default kernel width 0.75·√23, 5,000 samples and seed 0. Importance = slope × standardised distance from the training mean.
 - **Agreement:** rank features by |importance| in each method, count the shared features in the two top-3 lists and divide by 3.

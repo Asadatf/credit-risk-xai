@@ -248,7 +248,7 @@
     }
   ],
   "explainer": {
-    "shap": "TreeExplainer, interventional, 100 background clients, probability scale",
+    "shap": "basic Shapley values (Ch20 2.3): average marginal contribution over 200 seeded orderings (100 + reverses), missing features filled from 100 background clients, probability scale",
     "lime": "LimeTabularExplainer, regression on P(default), continuous features, kernel width default (0.75*sqrt(23)), 5000 samples, seed 0",
     "shap_baseline": 0.21188285702553805
   }

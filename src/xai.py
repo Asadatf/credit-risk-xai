@@ -1,9 +1,13 @@
 """LIME + SHAP explanation pipeline (shared by the evaluation scripts and the Streamlit app).
 
 Scope follows course Ch19 (LIME) and Ch20 (SHAP):
-  * SHAP  = interventional Shapley values computed exactly by TreeSHAP
-            (shap.TreeExplainer(model, data=X_background)), checked with local accuracy:
-            baseline + sum(phi) == model output.
+  * SHAP  = the basic Shapley value of course Ch20 Sections 2.2-2.4, implemented from scratch
+            (no shap explainer): v(S) = average model output with the features in S taken from x
+            and the rest filled from background rows; each feature's value is its marginal
+            contribution averaged over orderings of the features. 23 features have 23! orderings,
+            so we average over a fixed, seeded sample of orderings (each paired with its reverse).
+            Every ordering's contributions sum exactly to f(x) - v(empty), so local accuracy
+            (baseline + sum(phi) == model output) holds exactly.
   * LIME  = perturb around x, query the black box, fit a weighted linear surrogate,
             report local fidelity R^2 (exp.score) and surrogate vs black-box prediction.
 Both explain the SAME number, on the same scale:
@@ -14,7 +18,6 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import shap
 from lime.lime_tabular import LimeTabularExplainer
 
 from common import CAT, PAY, RAW_FEATURES
@@ -40,9 +43,7 @@ class Explainers:
         self.lime_mode, self.kernel_width, self.pay_categorical = lime_mode, kernel_width, pay_categorical
         # background sample: defines the "average client" (baseline). 100 rows = shap's default cap.
         self.background = self.X_train.sample(n_background, random_state=seed)
-        self.shap_explainer = shap.TreeExplainer(
-            model, data=self.background, feature_perturbation="interventional",
-            model_output="probability" if scale == "probability" else "raw")
+        self.n_orderings, self.seed = 200, seed
         self.output_scale = SCALE_TEXT[scale]
 
     # ------------------------------------------------------------------ black box
@@ -58,14 +59,17 @@ class Explainers:
         return p if self.scale == "probability" else logit(p)
 
     # ------------------------------------------------------------------ SHAP
-    def shap_explain(self, x: pd.DataFrame) -> dict:
+    def shap_explain(self, x: pd.DataFrame, n_orderings: int | None = None, seed: int | None = None) -> dict:
+        """Basic Shapley values (course Ch20, Section 2.3):
+        1. background rows B; 2. v(S) = mean over b in B of f(x_S, b_rest);
+        3. take an ordering, add features one at a time, record each change in v;
+        4. average each feature's changes over the orderings; 5. check baseline + sum = f(x)."""
         x = x[RAW_FEATURES]
-        sv = self.shap_explainer(x)
-        values = np.asarray(sv.values)[0]
-        base = float(np.asarray(sv.base_values).ravel()[0])
+        phi, base = basic_shapley(self.output, x.to_numpy(float)[0], self.background.to_numpy(float),
+                                  n_orderings or self.n_orderings, self.seed if seed is None else seed)
         model_out = float(self.output(x)[0])
-        recon = float(base + values.sum())
-        return {"phi": pd.Series(values, index=RAW_FEATURES), "base_value": base,
+        recon = float(base + phi.sum())
+        return {"phi": pd.Series(phi, index=RAW_FEATURES), "base_value": base,
                 "reconstructed": recon, "model_output": model_out, "abs_error": abs(recon - model_out),
                 "p_default": float(self.predict_proba(x)[0, 1]), "scale": self.output_scale}
 
@@ -103,6 +107,37 @@ class Explainers:
                 "fidelity_r2": float(exp.score), "surrogate_pred": float(np.ravel(exp.local_pred)[0]),
                 "blackbox_pred": float(exp.predicted_value), "intercept": float(exp.intercept[1]),
                 "mode": mode, "scale": self.output_scale}
+
+
+def basic_shapley(f, x: np.ndarray, background: np.ndarray, n_orderings: int = 200, seed: int = 42,
+                  chunk: int = 50):
+    """Shapley values by averaging marginal contributions over orderings (Ch20 Section 2.3).
+
+    f          : function mapping an (n, p) array to the output being explained
+    x          : the client, shape (p,)
+    background : rows used to fill features that are not yet "known", shape (m, p)
+    Orderings are drawn at random (fixed seed) in pairs: an ordering and its reverse.
+    Returns (phi, baseline) with baseline = v(empty) = average output over the background.
+    """
+    rng = np.random.default_rng(seed)
+    p = len(x)
+    half = [rng.permutation(p) for _ in range(n_orderings // 2)]
+    orders = half + [o[::-1] for o in half]
+    phi = np.zeros(p)
+    base = None
+    for start in range(0, len(orders), chunk):
+        block = orders[start:start + chunk]
+        keep = np.zeros((len(block), p + 1, p), dtype=bool)        # keep[o, k, j]: feature j known after k steps
+        for i, o in enumerate(block):
+            for k in range(p):
+                keep[i, k + 1:, o[k]] = True
+        X = np.where(keep[:, :, None, :], x, background[None, None, :, :])   # (orders, p+1, m, p)
+        v = np.asarray(f(X.reshape(-1, p))).reshape(len(block), p + 1, len(background)).mean(2)
+        steps = np.diff(v, axis=1)                                   # marginal contribution of the k-th added feature
+        for i, o in enumerate(block):
+            phi[o] += steps[i]
+        base = float(v[0, 0])
+    return phi / len(orders), base
 
 
 def agreement(lime_contrib: pd.Series, phi: pd.Series, k: int = 3) -> dict:

@@ -6,7 +6,7 @@
       "discretized": 0.2513
     },
     "top3_agreement": {
-      "continuous": 0.3889,
+      "continuous": 0.4,
       "discretized": 0.6444
     }
   },
@@ -20,12 +20,12 @@
       "lime_surrogate_pred": 0.3945903722147004,
       "lime_vs_blackbox_gap": 0.06337719740681752,
       "shap_base": 0.21188285702553805,
-      "shap_recon": 0.3312131769342226,
-      "shap_abs_err": 2.12633971541365e-09,
+      "shap_recon": 0.33121317480788287,
+      "shap_abs_err": 0.0,
       "top3_agreement": 0.6666666666666666,
       "dir_agreement": 1.0,
       "top_lime": "PAY_1|PAY_2|LIMIT_BAL",
-      "top_shap": "PAY_2|LIMIT_BAL|BILL_AMT1",
+      "top_shap": "PAY_2|LIMIT_BAL|PAY_AMT1",
       "s": 1.2430150057207223
     },
     "low_fidelity": {
@@ -37,12 +37,12 @@
       "lime_surrogate_pred": 0.18927963947782794,
       "lime_vs_blackbox_gap": 0.09603950940518954,
       "shap_base": 0.21188285702553805,
-      "shap_recon": 0.09324013022962777,
-      "shap_abs_err": 1.569893659514321e-10,
+      "shap_recon": 0.09324013007263843,
+      "shap_abs_err": 2.7755575615628914e-17,
       "top3_agreement": 0.3333333333333333,
       "dir_agreement": 1.0,
       "top_lime": "PAY_AMT1|LIMIT_BAL|PAY_5",
-      "top_shap": "LIMIT_BAL|PAY_4|PAY_1"
+      "top_shap": "PAY_1|LIMIT_BAL|PAY_4"
     },
     "strong_disagreement": {
       "lime_mode": "continuous",
@@ -53,12 +53,12 @@
       "lime_surrogate_pred": 0.175491062388152,
       "lime_vs_blackbox_gap": 0.1343918366462357,
       "shap_base": 0.21188285702553805,
-      "shap_recon": 0.3098828885336066,
-      "shap_abs_err": 1.050078107800445e-08,
+      "shap_recon": 0.3098828990343878,
+      "shap_abs_err": 1.1102230246251565e-16,
       "top3_agreement": 0.0,
       "dir_agreement": NaN,
       "top_lime": "PAY_1|PAY_4|MARRIAGE",
-      "top_shap": "BILL_AMT1|PAY_AMT3|PAY_AMT1"
+      "top_shap": "BILL_AMT1|PAY_AMT3|BILL_AMT5"
     }
   },
   "stability_row": 4525,

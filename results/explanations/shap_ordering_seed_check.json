@@ -1,0 +1,29 @@
+{
+ "2154": {
+  "max_range_across_seeds": 0.0007518314992959359,
+  "top3_identical": true,
+  "top3": [
+   "PAY_2",
+   "LIMIT_BAL",
+   "PAY_AMT1"
+  ]
+ },
+ "4525": {
+  "max_range_across_seeds": 0.0007201079552818217,
+  "top3_identical": true,
+  "top3": [
+   "PAY_1",
+   "LIMIT_BAL",
+   "PAY_4"
+  ]
+ },
+ "4539": {
+  "max_range_across_seeds": 0.001617172441414471,
+  "top3_identical": false,
+  "top3": [
+   "BILL_AMT1",
+   "PAY_AMT3",
+   "PAY_AMT2"
+  ]
+ }
+}

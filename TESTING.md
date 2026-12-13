@@ -35,7 +35,7 @@ If the page shows "This app has gone to sleep", click the button and wait about 
    - Load **Late**, open *Repayment status, last 6 months*, change **Aug** to "Paid in full" and click **Assess risk**.
    - The risk should drop from 33% to about 21%.
 5. **Model check panel** (scroll down). For the Late preset:
-   - **SHAP:** baseline 0.2119 plus the sum of SHAP values gives 0.3312, which equals the model output. The absolute error is about 1e-9, which means SHAP is exact.
+   - **SHAP:** baseline 0.2119 plus the sum of SHAP values gives 0.3312, which equals the model output. The absolute error is 0 (to machine precision), because the parts add up exactly.
    - **LIME:** local fidelity R² is 0.576 ("moderate"), the black-box prediction is 0.3312, and the surrogate prediction is 0.3946, a gap of 0.06.
    - **Agreement:** top-3 agreement is 2/3, and the 2 shared features push in the same direction.
    - Open **SHAP waterfall plot** to see the same decomposition as a chart.
@@ -50,8 +50,8 @@ If the page shows "This app has gone to sleep", click the button and wait about 
 
 | Question | Short answer |
 |---|---|
-| Why LightGBM and not logistic regression? | +0.016 test AUC and a better Brier score (0.135 vs 0.185). It also uses raw columns, and TreeSHAP explains it exactly. |
-| Which SHAP? | Interventional TreeSHAP on the probability scale, with a background of 100 training rows. It is the basic Shapley value from the course. |
+| Why LightGBM and not logistic regression? | +0.016 test AUC and a better Brier score (0.135 vs 0.185). It also uses raw columns, which keeps explanations in the analyst's terms. |
+| Which SHAP? | The basic Shapley value from Ch20, written from scratch: average each feature's marginal contribution over orderings, with missing features filled from 100 background rows. We use 200 orderings because 23! is too many. A brute-force check over all 2^23 coalitions matches within 0.0007. |
 | Why is LIME's R² only about 0.5? | The model is a sum of 264 trees, which makes it a step function, and a straight-line surrogate can't fit it closely. We tried 32 LIME settings and none passed 0.55. |
 | Why do the methods disagree sometimes? | LIME fits one straight line around the client, while SHAP splits the exact prediction. For unusual clients (case 4539, a dormant card) LIME misses the pattern. |
 | Does the app retrain? | No. It loads `artifacts/model.joblib` and `artifacts/explainers.joblib` once at start-up. |

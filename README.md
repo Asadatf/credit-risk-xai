@@ -8,7 +8,7 @@ and shows diagnostics for both: LIME fidelity R², SHAP baseline, reconstruction
 agreement between the two.
 
 - **Live app:** https://credit-xai-asadatf.streamlit.app (how to test it: [TESTING.md](TESTING.md))
-- **Report:** [report/project_report.pdf](report/project_report.pdf) (LaTeX source in `report/latex/`)
+- **Report:** LaTeX source in `report/latex/` (compiled PDF submitted separately)
 - **Data:** [UCI Default of Credit Card Clients](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients)
   (Yeh & Lien, 2009). 30,000 clients, 23 input features, 22.1% defaults.
 - **Final model:** LightGBM. Test ROC-AUC 0.781, PR-AUC 0.559, Brier 0.135; decision threshold 0.285 (chosen on out-of-fold training predictions).

@@ -112,12 +112,14 @@ footer{color:var(--mute);font-size:14px}
   <div>
    <h2>Which SHAP we use: the course's simple SHAP, nothing more</h2>
    <p>Your Ch 20 notes teach SHAP as <strong>Shapley values from game theory</strong>: features are players, the prediction is the payout, each feature gets its fair share of the gap between <em>this</em> prediction and the <em>average</em> prediction.</p>
-   <p>We use exactly what the notes show in their one code block:</p>
-<pre>explainer = shap.TreeExplainer(model, data=X_background)
-sv = explainer(x)            # one Shapley value per feature
-shap.plots.waterfall(sv[0])  # one prediction</pre>
-   <p>That is <mark>interventional SHAP computed by TreeSHAP</mark>: missing features are filled from a background sample of 100 training clients (shap's default cap), the baseline is the average prediction over that sample, and we check <strong>local accuracy</strong>: baseline + sum of SHAP values = model output.</p>
-   <p>One setting beyond the notes' code: <code>model_output="probability"</code>, so SHAP explains the same number LIME explains (probability of default). The notes warn that tree models default to log-odds; the brief asks us to state the scale, and both methods must explain the same output.</p>
+   <p>We compute exactly the notes' basic algorithm (§2.3), written by us in <code>src/xai.py</code>, with no SHAP explainer:</p>
+<pre>v(S)   = mean over background rows b of f(x with S kept, the rest taken from b)
+for each ordering of the 23 features:
+    add features one at a time; record each feature's change in v
+phi_j  = average of feature j's changes over the orderings
+check  : v(empty) + sum(phi) == f(x)</pre>
+   <p>That is <mark>interventional SHAP, the basic Shapley value</mark>: missing features are filled from 100 background training clients, the baseline is the average prediction over them, and <strong>local accuracy</strong> holds exactly. All 23! orderings are impossible, so we average 200 seeded orderings; a brute-force run over all 2²³ coalitions for one client confirms the values to within 0.0007 (Step 12).</p>
+   <p>One choice to state: the output is the <strong>probability</strong> of default, so SHAP explains the same number LIME explains (probability of default). The notes warn that tree models default to log-odds; the brief asks us to state the scale, and both methods must explain the same output.</p>
   </div>
   <div class="tblw">
    <table>
@@ -161,7 +163,7 @@ shap.plots.waterfall(sv[0])  # one prediction</pre>
 <section class="band" id="explain">
  <div class="wrap">
   <h2>How to explain what you built, in 60 seconds</h2>
-  <p id="pitch">"We predict whether a credit card client will default next month, using 30,000 real clients from a Taiwanese bank. We tuned six models with cross-validation and kept the test set closed until the end. LightGBM won with a test AUC of 0.78, only 0.016 above logistic regression, but it is better calibrated and reads the raw columns. Because it is a black box, every prediction is explained two ways. SHAP splits the prediction exactly: the average client's risk of 21% plus each feature's push adds up to this client's risk, with an error near zero. LIME fits a small straight-line model around the client; it fits only moderately (R² about 0.5) because the trees are step functions, so we show its fit next to it and treat SHAP as primary. The two agree on direction 96% of the time but share only about one of their top three features. The Streamlit app gives the analyst a score, a decision and three plain reasons, with every check one click away, and it never retrains."</p>
+  <p id="pitch">"We predict whether a credit card client will default next month, using 30,000 real clients from a Taiwanese bank. We tuned six models with cross-validation and kept the test set closed until the end. LightGBM won with a test AUC of 0.78, only 0.016 above logistic regression, but it is better calibrated and reads the raw columns. Because it is a black box, every prediction is explained two ways. SHAP, computed with the course's basic Shapley algorithm, splits the prediction exactly: the average client's risk of 21% plus each feature's push adds up to this client's risk, with an error near zero. LIME fits a small straight-line model around the client; it fits only moderately (R² about 0.5) because the trees are step functions, so we show its fit next to it and treat SHAP as primary. The two agree on direction 96% of the time but share only about one of their top three features. The Streamlit app gives the analyst a score, a decision and three plain reasons, with every check one click away, and it never retrains."</p>
  </div>
 </section>
 
@@ -198,7 +200,7 @@ const scope=[
  ["Local accuracy: φ₀ + Σφ = f(x)","Yes","yes","Yes, as the reconstruction check"],
  ["Missingness, consistency; symmetry, dummy","Yes, named as properties","yes","Explained, not computed"],
  ["Interventional SHAP (fill from background)","Yes, used in examples","yes","Yes"],
- ["TreeSHAP (shap.TreeExplainer)","Yes, outlined; in the code block","yes","Yes, the engine"],
+ ["TreeSHAP (shap.TreeExplainer)","Optional shortcut (§2.5)","no","No: we compute the basic definition ourselves"],
  ["Waterfall plot","Yes","yes","Yes, one client in the app"],
  ["Bar and beeswarm (global)","Yes","yes","Yes, in the report only"],
  ["Log-odds vs probability scale","Yes, Numerical Problem 4","yes","Yes, we state the scale"],
@@ -275,6 +277,9 @@ const log=[
 ,
  {t:"Step 11 · GitHub, deployment and the report (Brief §4 and §5)",m:"git · gh · Streamlit Community Cloud · report doc",
   b:"<strong>GitHub.</strong> The whole project (code, every experiment CSV, the saved model and explainers, pinned requirements, README) is one commit in the public repo <a href='https://github.com/Asadatf/credit-risk-xai'>github.com/Asadatf/credit-risk-xai</a>. The raw UCI download is excluded; the cleaned CSV is included so anyone can rerun from step 2. <strong>Deployment.</strong> Streamlit Community Cloud has no deploy API or CLI: you sign in with GitHub at share.streamlit.io, pick the repo, branch <code>main</code>, file <code>app.py</code> and Python 3.12, and it installs requirements.txt and runs the app. Every push to <code>main</code> redeploys automatically. Live: <a href='https://credit-xai-asadatf.streamlit.app'>credit-xai-asadatf.streamlit.app</a>. Because the app only <em>loads</em> artifacts, start-up is a pip install plus about 1 s of loading; nothing is trained in the cloud. <strong>Report.</strong> Drafted from the saved results: summary and links, dataset, workflow with the six-model table, accuracy vs interpretability, the SHAP/LIME method, the findings (30 clients, three cases, seed stability, a chart of the 32-setting LIME study), deployment, limitations, contributions and the AI declaration. Every number in it is read from <code>results/</code>.",f:[]}
+,
+ {t:"Step 12 · Switching to the course's basic SHAP (Ch20 §2.3)",m:"src/xai.py basic_shapley · src/s07_exact_shapley_check.py · no shap explainer",
+  b:"<strong>Why.</strong> The professor asked for the SHAP studied in the notes. Chapter 20 teaches the basic Shapley value (§2.2–2.4): treat features as players, define v(S) = the model's average output when the features in S take the client's values and the rest are filled from <em>background rows</em>, then average each feature's <em>marginal contribution</em> over orderings. TreeSHAP/KernelSHAP are only named as optional shortcuts (§2.5). So we now compute the §2.3 algorithm ourselves instead of calling <code>shap.TreeExplainer</code>. <strong>How.</strong> For one client: (1) take 100 background clients; (2) pick an ordering of the 23 features; (3) add them one at a time and record how much v rises or falls at each step; (4) repeat and average. 23 features have 23! ≈ 2.6×10²² orderings, so we use 200 orderings with a fixed seed (100 random ones plus their reverses). Every ordering's steps add up to f(x) − baseline, so <strong>local accuracy is exact</strong> (error 0.0). <strong>Proof it is the textbook value.</strong> For client 2154 we evaluated the general definition literally: all 2²³ = 8,388,608 coalitions with the |S|!(p−|S|−1)!/p! weights, which took 197 s. Our 200-ordering average is within 0.0007 of it; the shap library's TreeExplainer on the probability scale was off by up to 0.003. Five seeds of orderings move no value by more than 0.0016. <strong>What changed.</strong> Same three cases; client 2154's SHAP top 3 is now Aug status, limit, Sep payment; mean top-3 agreement 0.40 (was 0.39), directional 0.94 (was 0.96). LIME is untouched. The <code>shap</code> package now only draws the waterfall picture.",f:[]}
 ];
 const barsHtml=g=>{if(!g)return"";const mn=g.min||0;return `<div class="lbars"><div class="lt">${g.title}</div>${g.rows.map(([n,v])=>`<div class="lr"><span>${n}</span><div class="lt2"><i style="width:${Math.max(2,(v-mn)/(g.max-mn)*100)}%"></i></div><b>${g.fmt?g.fmt(v):v+(g.unit||"")}</b></div>`).join("")}</div>`};
 document.getElementById("logItems").innerHTML=log.map(e=>`<article><h3>${e.t}</h3><div class="meta">${e.m}</div>${e.f&&e.f.length?`<div class="figs">${e.f.map(([n,l])=>`<div><span class="big">${n}</span><small>${l}</small></div>`).join("")}</div>`:""}${barsHtml(e.bars)}<p>${e.b}</p></article>`).join("");

@@ -50,6 +50,16 @@ section[data-testid="stSidebar"] * {{ color: #e8e8ea; }}
 section[data-testid="stSidebar"] input, section[data-testid="stSidebar"] [data-baseweb="select"] > div {{
   background: #26272c !important; border-color: #34363c !important; color: #f1f1f3 !important; border-radius: 10px !important; }}
 section[data-testid="stSidebar"] [data-testid="stExpander"] {{ background: #222327; border: 1px solid #2e3035; border-radius: 12px; }}
+section[data-testid="stSidebar"] [data-testid="stExpander"] details,
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary {{ background: transparent !important; }}
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary:hover {{ background: #2a2b30 !important; }}
+section[data-testid="stSidebar"] div[data-baseweb="input"], section[data-testid="stSidebar"] div[data-baseweb="base-input"],
+section[data-testid="stSidebar"] [data-testid="stNumberInputContainer"], section[data-testid="stSidebar"] [data-baseweb="select"] div,
+section[data-testid="stSidebar"] [data-testid="stSelectbox"] div:has(input):not(:has(label)) {{
+  background: #26272c !important; border-color: #34363c !important; }}
+section[data-testid="stSidebar"] [data-testid="stNumberInputContainer"] button {{ background: #26272c !important; color: #e8e8ea !important; }}
+section[data-testid="stSidebar"] [data-testid="stNumberInputContainer"] button:hover {{ background: {ACCENT} !important; }}
+section[data-testid="stSidebar"] svg {{ fill: #c9cad0; }}
 section[data-testid="stSidebar"] .stButton button, section[data-testid="stSidebar"] .stFormSubmitButton button {{
   background: {ACCENT}; color: #fff; border: 0; border-radius: 10px; min-height: 44px; font-weight: 600; width: 100%; padding: 4px 6px; }}
 section[data-testid="stSidebar"] .stButton button p {{ font-size: 13px; white-space: nowrap; }}

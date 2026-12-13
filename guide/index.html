@@ -189,7 +189,7 @@ const steps=[
  ["Evaluate on 30 test clients","Brief §3","done","Mean and median of every diagnostic, three representative cases, a 5-seed LIME stability check."],
  ["Design the app (you choose)","Brief §2","done","Two or three designs to approve, then a Streamlit app: one client in, validated, prediction and explanations out, plus a plain-language reading."],
  ["Deploy + MLOps","Brief §4","done","Saved model and explainer loaded at start (no retraining), GitHub repo, pinned requirements, README, Streamlit Community Cloud."],
- ["Report","Brief §5","run","Workflow, explainability findings, app and deployment, links, contributions, AI-tool declaration."]];
+ ["Report","Brief §5","done","Workflow, explainability findings, app and deployment, links, contributions, AI-tool declaration."]];
 document.getElementById("steps").innerHTML=steps.map(([t,b,st,d])=>`<li><div><strong>${t}</strong><span class="tag">${b}</span><span class="tag ${st}">${lab[st]}</span><p style="margin:6px 0 0">${d}</p></div></li>`).join("");
 
 const scope=[

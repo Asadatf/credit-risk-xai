@@ -1,0 +1,7 @@
+model,kind,test_auc,test_pr_auc,brier
+lightgbm,black box,0.7811,0.559,0.1346
+xgboost,black box,0.7801,0.5579,0.1794
+random_forest,black box,0.7759,0.5528,0.1745
+mlp,black box,0.7694,0.5441,0.1369
+logistic_regression,interpretable,0.7649,0.5324,0.1847
+decision_tree,interpretable,0.7579,0.5224,0.1373

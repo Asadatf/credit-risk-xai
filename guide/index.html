@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explainable credit app guide</title>
+<meta name="claude:search" content="A learning guide for a machine learning course project that builds an explainable credit-default prediction web app. It lays out the plan, the exact SHAP and LIME scope, plain-language concept explanations with a small interactive Shapley calculator, and a step-by-step log of the data work. Clean white page with grey planes, black type and one yellow highlight, like an architect's monograph.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#ececea);--mute:light-dark(#5b5b58,#a9a9a4);--plane:light-dark(#d8d8d4,#2a2a28);--plane2:light-dark(#efefec,#222220);--line:light-dark(#111,#ececea);--hi:#ffe600;--hiInk:#111;--ok:light-dark(#1d6b3a,#7fd39b);--run:light-dark(#8a6d00,#ffe600)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:0 0 12px;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 16px;font-weight:700}
+h3{font-size:19px;margin:22px 0 6px}
+p{max-width:70ch;margin:0 0 12px}
+.lede{font-size:18px;color:var(--mute);max-width:62ch}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--plane);position:sticky;top:0;background:var(--bg);z-index:5}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px;background:var(--plane2)}
+nav a:hover,nav a:focus-visible{background:var(--plane)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.plane{background:var(--plane2)}
+code{font-size:.92em;background:var(--plane2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane2);padding:14px;border-radius:6px;font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+/* pipeline picture */
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin-top:28px;border:2px solid var(--line)}
+.stage{padding:18px 16px 20px;border-right:2px solid var(--line);position:relative;min-height:170px;background:var(--bg)}
+.stage:last-child{border-right:0}
+.stage b{display:block;font-size:18px;line-height:1.2;margin-bottom:6px}
+.stage small{display:block;color:var(--mute);font-size:14px;line-height:1.4}
+.stage .st{position:absolute;bottom:12px;left:16px;font-size:13px;font-weight:700}
+.stage.now{background:var(--hi);color:var(--hiInk)}.stage.now small{color:#333}
+.st.done{color:var(--ok)}.stage.now .st{color:#111}
+@media(max-width:700px){.pipe{grid-template-columns:1fr}.stage{border-right:0;border-bottom:2px solid var(--line);min-height:0;padding-bottom:40px}.stage:last-child{border-bottom:0}}
+/* scope table */
+.tblw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--plane);vertical-align:top}
+th{font-weight:700;border-bottom:2px solid var(--line)}
+.yes{font-weight:700}.no{color:var(--mute)}
+mark{background:var(--hi);color:var(--hiInk);padding:0 4px}
+/* steps */
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps li{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:14px 0;border-bottom:1px solid var(--plane)}
+ol.steps li::before{counter-increment:s;content:counter(s);font-weight:700;font-size:22px;line-height:1}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;background:var(--plane);margin-left:6px;font-weight:500}
+.tag.done{background:var(--ok);color:var(--bg)}.tag.run{background:var(--hi);color:#111}
+/* concept cards */
+.card{background:var(--plane2);padding:20px;border-radius:4px}
+.card h3{margin-top:0}
+.card p{font-size:15.5px}
+/* calculator */
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;align-items:start}
+.inputs{display:grid;grid-template-columns:1fr 110px;gap:10px 14px;align-items:center}
+.inputs label{font-size:15px}
+.inputs input{font:inherit;font-size:16px;padding:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;width:100%;min-height:44px}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:120px 1fr 70px;gap:10px;align-items:center;font-size:15px}
+.track{height:26px;background:var(--plane2);position:relative}
+.track i{position:absolute;top:0;bottom:0;background:var(--ink)}
+.track i.pos{background:var(--hi);outline:1px solid #111}
+.track::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--line)}
+.eq{font-size:17px;margin-top:14px;padding:12px;border:2px solid var(--line)}
+/* log */
+.log article{border-top:2px solid var(--line);padding:18px 0}
+.log h3{margin:0 0 4px}
+.log .meta{color:var(--mute);font-size:14px;margin-bottom:8px}
+.big{font-size:clamp(30px,4vw,44px);font-weight:700;line-height:1}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:16px;margin:14px 0}
+.figs div{border-top:2px solid var(--line);padding-top:8px}
+.figs small{color:var(--mute);display:block;font-size:14px}
+footer{color:var(--mute);font-size:14px}
+.lbars{margin:12px 0 16px;max-width:760px}.lt{font-weight:700;font-size:15px;margin-bottom:8px}
+.lr{display:grid;grid-template-columns:minmax(0,230px) 1fr 64px;gap:10px;align-items:center;font-size:14.5px;padding:3px 0}
+.lt2{height:16px;background:var(--plane)}.lt2 i{display:block;height:100%;background:var(--ink)}
+.lr b{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.lr{grid-template-columns:minmax(0,150px) 1fr 56px;font-size:13.5px}}
+@media(max-width:600px){table{font-size:13px}.bar{grid-template-columns:90px 1fr 60px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="scroll" aria-label="Sections">
+  <a href="#plan">Plan</a><a href="#shap-scope">Which SHAP</a><a href="#concepts">Concepts</a><a href="#shap-by-hand">SHAP by hand</a><a href="#log">What we did</a><a href="#explain">Explaining it</a>
+</nav>
+
+<header class="band">
+ <div class="wrap">
+  <h1>Explainable credit-default app</h1>
+  <p class="lede">Project 2, end to end: predict whether a credit-card client misses next month's payment, then show <em>why</em> with LIME and SHAP in a small web app. This page is the plan, the concepts, and a running log of every step.</p>
+  <div class="pipe" id="pipe" aria-label="Project pipeline and status"></div>
+ </div>
+</header>
+
+<section class="band plane" id="plan">
+ <div class="wrap">
+  <h2>The plan, mapped to the brief</h2>
+  <p>Data: <strong>UCI “Default of Credit Card Clients”</strong> (Taiwan, 2005). 30,000 clients, 23 inputs, target = default next month (about 22% yes). It clears the brief's 25,000 rows and more-than-15 features rules, and a bank must be able to justify a decision, so explanations matter in practice.</p>
+  <ol class="steps" id="steps"></ol>
+ </div>
+</section>
+
+<section class="band" id="shap-scope">
+ <div class="wrap grid2">
+  <div>
+   <h2>Which SHAP we use: the course's simple SHAP, nothing more</h2>
+   <p>Your Ch 20 notes teach SHAP as <strong>Shapley values from game theory</strong>: features are players, the prediction is the payout, each feature gets its fair share of the gap between <em>this</em> prediction and the <em>average</em> prediction.</p>
+   <p>We use exactly what the notes show in their one code block:</p>
+<pre>explainer = shap.TreeExplainer(model, data=X_background)
+sv = explainer(x)            # one Shapley value per feature
+shap.plots.waterfall(sv[0])  # one prediction</pre>
+   <p>That is <mark>interventional SHAP computed by TreeSHAP</mark>: missing features are filled from a background sample of 100 training clients (shap's default cap), the baseline is the average prediction over that sample, and we check <strong>local accuracy</strong>: baseline + sum of SHAP values = model output.</p>
+   <p>One setting beyond the notes' code: <code>model_output="probability"</code>, so SHAP explains the same number LIME explains (probability of default). The notes warn that tree models default to log-odds; the brief asks us to state the scale, and both methods must explain the same output.</p>
+  </div>
+  <div class="tblw">
+   <table>
+    <thead><tr><th>SHAP idea</th><th>In Ch 20?</th><th>We use it?</th></tr></thead>
+    <tbody id="scope"></tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<section class="band plane" id="concepts">
+ <div class="wrap">
+  <h2>Every concept in the brief, in plain words</h2>
+  <div class="grid3" id="cards"></div>
+ </div>
+</section>
+
+<section class="band" id="shap-by-hand">
+ <div class="wrap">
+  <h2>SHAP by hand: the two-feature loan example from Ch 20</h2>
+  <p>Two yes/no features, <strong>D</strong> = high debt, <strong>I</strong> = high income. The black box gives an approval probability for each combination. Background = one applicant of each kind. We explain applicant <strong>x = (D=1, I=1)</strong>. Change the four model outputs and watch the Shapley values, and the check that they add up, update.</p>
+  <div class="calc">
+   <div class="inputs" id="calcIn"></div>
+   <div>
+    <div class="bars" id="calcBars"></div>
+    <div class="eq" id="calcEq"></div>
+    <p style="margin-top:12px;font-size:15px;color:var(--mute)">Each Shapley value averages the feature's marginal contribution over both join orders (D then I, I then D). With the defaults you get φ<sub>D</sub> = −0.2125 and φ<sub>I</sub> = +0.1875, as in the notes. TreeSHAP does exactly this for our 23 features, quickly and exactly, instead of looping over all 23! orderings.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band plane log" id="log">
+ <div class="wrap">
+  <h2>What we did, step by step</h2>
+  <p>Each entry says what was done, how, with which tool, and why. Numbers come straight from the scripts in <code>credit_xai/src/</code>; the CSVs are in <code>credit_xai/results/</code>.</p>
+  <div id="logItems"></div>
+ </div>
+</section>
+
+<section class="band" id="explain">
+ <div class="wrap">
+  <h2>How to explain what you built, in 60 seconds</h2>
+  <p id="pitch">Filled in once the results are in.</p>
+ </div>
+</section>
+
+<footer class="band"><div class="wrap">Learning guide for ML Project 2 · data: UCI Machine Learning Repository, “Default of Credit Card Clients” (Yeh, 2009) · course scope: IML Ch 19 (LIME) and Ch 20 (SHAP)</div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const stages=[
+ ["Data + EDA","Load, clean, explore 30,000 clients","done"],
+ ["Preprocessing tests","Try encodings, logs, new features, drops","done"],
+ ["Model tuning","Logistic, tree, RF, XGBoost, LightGBM, MLP","done"],
+ ["Explanations","LIME + SHAP on 30 test clients","done"],
+ ["App + deploy","Streamlit, GitHub, report","run"]];
+const lab={done:"Done",run:"In progress",todo:"Next"};
+document.getElementById("pipe").innerHTML=stages.map(([b,s,st])=>`<div class="stage ${st==="run"?"now":""}"><b>${b}</b><small>${s}</small><span class="st ${st}">${lab[st]}</span></div>`).join("");
+
+const steps=[
+ ["Dataset, EDA, cleaning","Brief §1","done","Check data types, missing values, undocumented codes, skew, class balance, and which features relate to default (chi-square, correlations)."],
+ ["Preprocessing experiments","Brief §1","done","Don't guess, test: one-hot vs integer codes, log transform of money columns, engineered ratios, dropping demographic or collinear columns. Same 5 CV folds for every variant."],
+ ["Baseline vs black boxes, tuned","Brief §1","done","Interpretable: logistic regression, shallow decision tree. Black box: random forest, XGBoost, LightGBM, MLP. RandomizedSearchCV, every trial saved."],
+ ["Pick the model, test once","Brief §1","done","Choose by cross-validated ROC-AUC; threshold set on out-of-fold predictions; the 20% test split is opened once, at the end. Then the accuracy-vs-interpretability discussion."],
+ ["Explanation pipeline","Brief §2","done","LIME (fidelity R², surrogate vs black-box prediction) and SHAP (baseline, reconstruction, error), top-3 and sign agreement."],
+ ["Evaluate on 30 test clients","Brief §3","done","Mean and median of every diagnostic, three representative cases, a 5-seed LIME stability check."],
+ ["Design the app (you choose)","Brief §2","done","Two or three designs to approve, then a Streamlit app: one client in, validated, prediction and explanations out, plus a plain-language reading."],
+ ["Deploy + MLOps","Brief §4","run","Saved model and explainer loaded at start (no retraining), GitHub repo, pinned requirements, README, Streamlit Community Cloud."],
+ ["Report","Brief §5","todo","Workflow, explainability findings, app and deployment, links, contributions, AI-tool declaration."]];
+document.getElementById("steps").innerHTML=steps.map(([t,b,st,d])=>`<li><div><strong>${t}</strong><span class="tag">${b}</span><span class="tag ${st}">${lab[st]}</span><p style="margin:6px 0 0">${d}</p></div></li>`).join("");
+
+const scope=[
+ ["Shapley values: coalitions, marginal contributions, averaging over orders","Yes, taught by hand","yes","Yes, this is what SHAP values are"],
+ ["Baseline φ₀ = average prediction over background data","Yes","yes","Yes, shown in the app"],
+ ["Local accuracy: φ₀ + Σφ = f(x)","Yes","yes","Yes, as the reconstruction check"],
+ ["Missingness, consistency; symmetry, dummy","Yes, named as properties","yes","Explained, not computed"],
+ ["Interventional SHAP (fill from background)","Yes, used in examples","yes","Yes"],
+ ["TreeSHAP (shap.TreeExplainer)","Yes, outlined; in the code block","yes","Yes, the engine"],
+ ["Waterfall plot","Yes","yes","Yes, one client in the app"],
+ ["Bar and beeswarm (global)","Yes","yes","Yes, in the report only"],
+ ["Log-odds vs probability scale","Yes, Numerical Problem 4","yes","Yes, we state the scale"],
+ ["KernelSHAP","Outline only","no","No, too slow, not needed for trees"],
+ ["Conditional SHAP","Outline only","no","No"],
+ ["SHAP interaction values","One clause","no","No"],
+ ["DeepSHAP, LinearSHAP, GradientSHAP","Not named","no","No"],
+ ["Counterfactuals","Optional section","no","Not required by the brief"]];
+document.getElementById("scope").innerHTML=scope.map(([a,b,c,d])=>`<tr><td>${a}</td><td>${b}</td><td class="${c}">${d}</td></tr>`).join("");
+
+const cards=[
+ ["Data leakage","Information from the test set, or from the future, sneaking into training. We prevent it by splitting first, fitting every scaler and encoder inside a Pipeline (so it learns only from training folds), and touching the test split once."],
+ ["Cross-validation (5-fold)","Split the training data into 5 parts; train on 4, score on 1, rotate. The average is a steadier estimate than one split, and is what we tune and choose on."],
+ ["ROC-AUC","The chance that a random defaulter gets a higher risk score than a random non-defaulter. 0.5 = coin flip, 1 = perfect. It ignores the threshold, which suits a 22%-positive problem."],
+ ["Hyperparameter tuning","Settings the model doesn't learn by itself (tree depth, learning rate, regularisation). RandomizedSearchCV tries random combinations and keeps the best CV score; we save every try."],
+ ["Interpretable vs black box","Logistic regression shows its reasoning in its coefficients. Boosted trees combine hundreds of trees, so no one can read them. The trade-off question: is the extra AUC worth needing LIME and SHAP?"],
+ ["LIME","Take one client, create thousands of slightly changed copies, ask the black box about each, then fit a small weighted linear model to those answers near the client. Its weights are the explanation."],
+ ["LIME fidelity (R²)","How well that small linear model copies the black box near the client. Ch 19's rule of thumb: don't trust an explanation with R² below 0.7. We also show both predictions at the client."],
+ ["SHAP","Each feature's fair share of (this client's prediction − the average prediction), from Shapley values. Positive pushes risk up, negative pushes it down."],
+ ["SHAP reconstruction error","Baseline + all SHAP values should equal the model's output exactly (local accuracy). We print the gap; with TreeSHAP it should be about 0."],
+ ["Top-3 agreement","Rank features by absolute importance in each method, count how many of the top 3 match, divide by 3. Sign agreement: do the shared ones push in the same direction?"],
+ ["Seed stability","LIME is random (it samples copies). Re-run with 5 seeds: if the top features or their signs change, that explanation isn't reliable."],
+ ["MLOps basics","Train once, save the model and explainer to files, load them in the app; pin library versions; keep code, experiment records and a README in GitHub so anyone can reproduce it."]];
+document.getElementById("cards").innerHTML=cards.map(([t,d])=>`<div class="card"><h3>${t}</h3><p>${d}</p></div>`).join("");
+
+/* Shapley calculator */
+const keys=[["f00","f(D=0, I=0)",0.60],["f01","f(D=0, I=1)",0.90],["f10","f(D=1, I=0)",0.10],["f11","f(D=1, I=1) = f(x)",0.50]];
+document.getElementById("calcIn").innerHTML=keys.map(([k,l,v])=>`<label for="${k}">${l}</label><input id="${k}" type="number" step="0.05" min="0" max="1" value="${v}">`).join("");
+function calc(){
+ const g=k=>parseFloat(document.getElementById(k).value)||0;
+ const a=g("f00"),b=g("f01"),c=g("f10"),d=g("f11");
+ const v0=(a+b+c+d)/4, vD=(c+d)/2, vI=(b+d)/2, vDI=d;
+ const phiD=((vD-v0)+(vDI-vI))/2, phiI=((vI-v0)+(vDI-vD))/2;
+ const mx=Math.max(.3,Math.abs(phiD),Math.abs(phiI));
+ const bar=(n,v)=>{const w=Math.abs(v)/mx*50;const l=v<0?50-w:50;return `<div class="bar"><span>${n}</span><div class="track"><i class="${v>=0?"pos":""}" style="left:${l}%;width:${w}%"></i></div><strong>${v>=0?"+":""}${v.toFixed(4)}</strong></div>`};
+ document.getElementById("calcBars").innerHTML=bar("φ<sub>D</sub> (debt)",phiD)+bar("φ<sub>I</sub> (income)",phiI);
+ document.getElementById("calcEq").innerHTML=`Baseline φ<sub>0</sub> = ${v0.toFixed(4)} &nbsp;→&nbsp; ${v0.toFixed(4)} ${phiD<0?"−":"+"} ${Math.abs(phiD).toFixed(4)} ${phiI<0?"−":"+"} ${Math.abs(phiI).toFixed(4)} = <strong>${(v0+phiD+phiI).toFixed(4)}</strong> = f(x) ✓`;
+}
+document.getElementById("calcIn").addEventListener("input",calc);calc();
+
+/* progress log: entries are appended as each script finishes */
+const log=[
+ {t:"Setting up",m:"Python 3.12 venv · scikit-learn 1.10 · LightGBM 4.7 · XGBoost 2.1.4 · shap 0.54 · lime 0.2 · Streamlit 1.68",
+  b:"An isolated environment, so every version can be pinned in requirements.txt (Brief §4). One snag worth knowing for the report's 'deployment challenges': the newest XGBoost (3.4) would not load because Anaconda's OpenMP library is older than it expects (error: symbol ___kmpc_dispatch_deinit not found). Fix: pin XGBoost 2.1.4, which works with that library.",f:[]},
+ {t:"Step 1 · Loading and cleaning the data",m:"pandas · src/s01_eda.py",
+  f:[["30,000","clients, one row each"],["23","input features"],["22.1%","defaulted next month"],["0","missing values"]],
+  b:"<strong>What we found and fixed.</strong> No missing values, but <em>hidden</em> data problems: EDUCATION uses codes 0, 5 and 6 (345 clients) that the data's documentation never defines, and MARRIAGE uses code 0 (54 clients). We merged them into the existing 'other' group. This is a row-by-row fix that learns nothing from the data, so it can't leak information from the test set. We renamed the odd column PAY_0 to PAY_1 so the six months line up (PAY_1 … PAY_6), and dropped ID, which has no meaning. 1,930 clients have a negative bill (they overpaid, so the bank owes them): real, so kept. 35 rows are exact duplicates; with 23 columns of money amounts these are most likely different clients with identical records, and 35 of 30,000 can't move the results, so kept."},
+ {t:"Step 1 · What predicts default? (EDA)",m:"chi-square + Cramér's V for categories, point-biserial correlation for numbers",
+  bars:{title:"Default rate by last month's repayment status (PAY_1)",rows:[["−2 no credit used",13.2],["−1 paid in full",16.8],["0 revolving",12.8],["1 month late",33.9],["2 months late",69.1],["3 months late",75.8]],max:80,unit:"%"},
+  b:"<strong>Repayment history dominates.</strong> The six PAY_x columns are the six strongest features (Cramér's V 0.42 down to 0.25), and the most recent month is strongest. One month late doubles the default rate; two months late takes it to 69%. Next comes the credit limit (|r| = 0.15): banks give lower limits to riskier people. Bill amounts barely relate to default (|r| ≤ 0.02, BILL_AMT5 and 6 not even significant). <strong>The chart is not a straight line:</strong> −2, −1 and 0 all mean 'not late' and behave alike, and then the risk jumps. So PAY_x should be treated as categories, not as a number where 2 is twice 1. Step 2 tests exactly this. <strong>Skew:</strong> payment amounts are extremely right-skewed (skew up to 30): a few clients pay millions, most pay a few thousand. Linear models suffer from that; trees don't care. <strong>Collinearity:</strong> the six monthly bills correlate 0.89–0.95 with each other (this month's bill is mostly last month's bill), which is redundant information."},
+ {t:"Step 2 · Preprocessing experiments: testing instead of guessing",m:"5-fold stratified cross-validation on the 80% training split · same folds for every variant · src/s02_feature_experiments.py",
+  bars:{title:"Cross-validated ROC-AUC by variant",rows:[["LR: integer codes",72.60],["LR: + one-hot SEX/EDU/MARRIAGE",72.72],["LR: + one-hot PAY_x",76.89],["LR: + signed log of money",77.54],["LR: + engineered ratios",78.03],["LR: drop SEX, MARRIAGE",77.97],["Tree: raw 23 features",78.27],["Tree: + engineered ratios",78.58],["Tree: drop BILL_AMT2–6",78.30],["Tree: drop all bills",77.81]],min:72,max:79,unit:"",fmt:v=>(v/100).toFixed(4)},
+  b:"We changed one thing at a time and scored each variant with the same five folds, for a linear model (logistic regression) and a fast tree model (LightGBM). Lessons: <strong>(1) One-hot encoding PAY_x was the biggest win for the linear model (+0.042 AUC)</strong>, confirming the EDA: a linear model can't bend a straight line to fit that jump at 'late'. One-hot gives each status its own weight. Trees split wherever they like, so they don't need it. <strong>(2) A signed log of the money columns added +0.007</strong> for the linear model: it tames the skew, and 'signed' keeps negative bills negative. <strong>(3) Engineered ratios</strong> (how much of the limit is used, how much of the bill was paid, months late) helped a little: +0.005 for the linear model, +0.003 for the tree. <strong>(4) Dropping SEX and MARRIAGE cost almost nothing</strong> (−0.0006). <strong>(5) Dropping the redundant bills BILL_AMT2–6</strong> changed nothing for the tree, but dropping <em>all</em> bills hurt (−0.005), so this month's bill matters.<br><br><strong>Decision for the app's model:</strong> keep the <strong>raw 23 inputs</strong>. The tree's gain from engineered ratios (+0.003) is smaller than one fold-to-fold standard deviation (0.005), so it isn't a reliable improvement. Raw inputs also mean every LIME and SHAP bar is a field the analyst actually typed, which the brief asks for ('map back to the original input features'). We keep SEX and MARRIAGE, since the brief needs more than 15 features and they barely matter; the report will discuss fairness. The logistic baseline keeps one-hot PAY_x and signed logs, its best simple setup."},
+ {t:"Step 3 · Tuning six models",m:"RandomizedSearchCV · 5-fold stratified CV · ROC-AUC · 190 settings tried in total · every try saved in results/experiments/tuning_*.csv",
+  bars:{title:"Best cross-validated ROC-AUC per model (training split only)",rows:[["LightGBM (black box)",78.72],["XGBoost (black box)",78.59],["Random forest (black box)",78.56],["Logistic regression (interpretable)",77.65],["MLP neural net (black box)",77.65],["Decision tree, depth 6 (interpretable)",76.67]],min:75,max:79,fmt:v=>(v/100).toFixed(4)},
+  b:"<strong>How tuning works:</strong> each model has settings it can't learn by itself (tree depth, learning rate, how much to regularise). RandomizedSearchCV tries random combinations (25–40 per model), scores each with 5-fold CV, and keeps the best. Random search beats a full grid when only a few settings really matter. <strong>Winners' settings:</strong> LightGBM used 264 trees, 28 leaves each, learning rate 0.024, strong L2 regularisation (λ = 18.7) and row/column sampling (89% / 73%). Logistic regression ended with an L1 penalty (C = 0.28), which zeroes out useless one-hot columns. The best tree was 6 levels deep with at least 290 clients per leaf. <strong>Overfitting check:</strong> LightGBM scores 0.841 on data it trained on vs 0.787 in CV; a gap, but the regularisation keeps it modest. Random forest's gap is larger (0.849 vs 0.786). <strong>A subtle lesson about class weights:</strong> the logistic model and XGBoost picked 'balanced' class weights. That doesn't change AUC (ranking), but it inflates every probability, because the model is trained as if defaulters were 50% of clients. You can see it in the Brier score (lower is better): 0.185 for logistic and 0.179 for XGBoost vs 0.135 for LightGBM, which kept the true 22% rate. Since the app shows probabilities to an analyst, honest probabilities matter."},
+ {t:"Step 4 · Choosing the model, and the one look at the test set",m:"20% held-out test split (6,000 clients), opened once, after every choice was made",
+  f:[["0.781","LightGBM test ROC-AUC"],["0.765","logistic regression test ROC-AUC"],["0.559","LightGBM PR-AUC (base rate 0.22)"],["0.285","decision threshold, set on training folds"]],
+  b:"<strong>Choice:</strong> LightGBM, the best CV score, a tree model (so SHAP is exact and fast via TreeSHAP), and the most honest probabilities. Its test AUC (0.781) is close to its CV AUC (0.787), so CV was a fair estimate and nothing leaked. <strong>The threshold</strong> that turns a probability into 'flag for review' was chosen on <em>out-of-fold training predictions</em> to maximise F1. It is 0.285, not 0.5, because defaulters are a minority. At that cut-off on the test set the model catches 56.5% of defaulters (recall), and 52.5% of flagged clients really default (precision), F1 = 0.545. <strong>Why not accuracy?</strong> The model is 79.1% accurate, but always saying 'no default' is already 77.9% accurate, so accuracy hides almost everything here. <br><br><strong>Accuracy vs interpretability (Brief §1):</strong> the black box gains +0.016 AUC over logistic regression and +0.023 over the readable tree. That is real but small. Logistic regression lets you read its reasoning straight off its coefficients; LightGBM needs LIME and SHAP to explain itself. Our position for the report: the gain is modest, so we deploy the black box <em>only</em> with explanations whose quality we measure (fidelity, exact SHAP reconstruction, agreement); without them, logistic regression would be the safer choice. SHAP's exactness for trees makes that bargain acceptable."},
+ {t:"Step 5 · Explanations: first results, and a problem",m:"30 random test clients · src/s04_evaluate_explanations.py",
+  b:"SHAP adds up perfectly: baseline + SHAP values = model output, with error around 0.000000001 on all 30 clients (local accuracy, as Ch 20 promises for TreeSHAP). <strong>LIME, however, scored a mean fidelity R² of only 0.51</strong>, below Ch 19's 'don't trust under 0.7' rule. Instead of hiding that, we tuned LIME's own settings.",f:[]},
+ {t:"Step 6 · Tuning LIME itself (32 settings × 30 clients)",m:"src/s05_lime_settings.py · results/explanations/lime_settings_summary.csv",
+  bars:{title:"Mean LIME fidelity R² (probability scale, default neighbourhood unless noted)",rows:[["Smooth slopes (course LIME)",50.8],["Smooth, log-odds scale",54.1],["Smooth, PAY_x as categories",26.3],["Binned (package default)",25.1],["Smooth, narrow neighbourhood (1.0)",40.2],["Smooth, tiny neighbourhood (0.5)",0.02]],max:100,fmt:v=>(v/100).toFixed(2)},
+  b:"We varied four things. <strong>(1) Neighbourhood size (kernel width).</strong> The default (0.75 × √23 = 3.6) and 2.0 gave the same results. 1.0 was worse, and at 0.5 LIME's weights collapse onto the client itself: R² = 0 and the surrogate copies the black box exactly at that one point. The explanation becomes meaningless, which is Ch 19's step-like-black-box warning in action. <strong>(2) Log-odds instead of probability:</strong> R² 0.51 → 0.54, a tiny gain, not worth making the app speak in log-odds. <strong>(3) Repayment status as categories:</strong> R² fell to 0.26. <strong>(4) Binned features (the lime package's default):</strong> R² fell to 0.25, but top-3 agreement with SHAP rose from 0.39 to 0.64.<br><br><strong>Why can't any setting reach 0.7?</strong> LightGBM is a sum of hundreds of small step functions: risk jumps when a payment becomes 1 month late or a bill crosses a threshold. A straight line through a staircase can only fit so well. That is a true finding about this model, not a bug. <strong>Decision:</strong> keep the course's version of LIME (smooth slopes, default neighbourhood, probability scale): it has the highest fidelity of the honest settings and matches Ch 19. Following Ch 20 §2.7 ('TreeSHAP as primary, LIME as cross-check'), the app leads with SHAP and shows LIME with its fidelity band, so the analyst can see when LIME is weak."},
+ {t:"Step 7 · Evaluation on 30 test clients (Brief §3)",m:"probability scale · LIME smooth slopes, 5,000 samples · SHAP TreeExplainer, interventional, 100 background clients",
+  f:[["0.51","LIME fidelity R², mean (median 0.52, range 0.43–0.58)"],["0.000","SHAP reconstruction error, max ≈ 1e-8"],["0.39","top-3 agreement, mean (median 0.33)"],["0.96","directional agreement on shared features"]],
+  b:"<strong>Reading these:</strong> fidelity is 'moderate' by Ch 19's bands on every client. SHAP is exact. The two methods usually share 1 of their top 3 features, but when they do share one they almost always agree on its direction (96%). So they rarely contradict each other; they rank the evidence differently. The surrogate's own prediction at the client is off by 0.11 on average (median 0.10), another sign of moderate fidelity."},
+ {t:"Step 8 · Three representative cases",m:"from the 30 evaluated clients",
+  b:"<strong>Case 1: best fidelity, strong agreement (client 2154, defaulted).</strong> Risk 33% vs 21% for the average client. R² = 0.58 (the highest of the 30); top-3 agreement 2/3, same directions. Late payments in Aug (2 months) and Sep (1 month) plus a low NT$30,000 limit drive the risk up in both methods. When the risk comes from simple, monotone facts (more late = more risk), a straight line fits well and both methods tell the same story.<br><br><strong>Case 2: low fidelity (client 4525, did not default).</strong> Risk 9%, R² = 0.43 (lowest). This client has a <em>mixed</em> history: up to date for the last 3 months, but 2 months late in June. SHAP: the June lateness adds +0.046 and the high NT$500,000 limit and current status subtract about −0.05 each. LIME's surrogate predicts 0.19 vs the model's 0.09. A single straight line can't represent 'late in June but fine since', because the model treats each month's status with its own step.<br><br><strong>Case 3: total disagreement (client 4539, did not default).</strong> Top-3 agreement 0/3. This is a <em>dormant card</em>: a bill of exactly NT$326 every month, paid in full every month. SHAP says the tiny amounts raise the risk (+0.02 to +0.05 each; the model has learned that near-zero activity is unusual), giving 31% vs the 21% average. LIME's perturbations move each amount by about one standard deviation (tens of thousands of NT$), so they never stay near NT$326 and miss the effect; instead LIME leans on PAY_1 and marital status. <strong>Lesson:</strong> LIME struggles with clients at the edge of the data, where the model's behaviour depends on a narrow range of values."},
+ {t:"Step 9 · Seed stability (5 seeds)",m:"same client, LIME re-run with random seeds 0–4",
+  b:"<strong>Low-fidelity client 4525:</strong> 'Amount paid, Sep' was the top feature in all 5 runs and 'Repayment status, May' was in the top 3 in all 5. The third place changed between credit limit, education and June status. R² stayed between 0.43 and 0.46. Weight spread (coefficient of variation): 6–17% for the steady features, 29–39% for the wobbly ones (limit, education, marriage). <strong>High-fidelity client 2154:</strong> identical top 3 in all 5 runs. <strong>Lesson:</strong> LIME is stable when the fit is good and its top-1 is reliable, but ranks 3 and below can change from run to run. That's why the app fixes the seed and labels the fidelity."},
+ {t:"Step 10 · The app (Brief §2 and §4)",m:"Streamlit 1.68 · app.py · hybrid design: charcoal shell, light review sheet",
+  b:"<strong>Two layers, for two readers.</strong> The analyst sees the risk ring, a verdict against the 28.5% threshold, 'Why this score' (the three largest SHAP pushes written as sentences, in percentage points) and a factor chart. The grader sees the <strong>Model check</strong>: SHAP bars with baseline, baseline + Σ SHAP, model output and absolute error; LIME bars with fidelity R² and its Ch 19 band, black-box vs surrogate prediction; top-3 and directional agreement; and the real <code>shap.plots.waterfall</code>. Both methods explain P(default) and use the 23 original fields, so their lists line up. <strong>Input validation:</strong> hard errors for impossible values (limit ≤ 0, age outside 18–100, negative payments), warnings when a value falls outside the training range, since the model then extrapolates. <strong>MLOps:</strong> the model and the explainers are saved once (<code>artifacts/model.joblib</code>, <code>explainers.joblib</code>) and loaded with <code>st.cache_resource</code>; nothing retrains when a user clicks. Each explanation takes about 0.07 s and is cached per client. Versions are pinned in requirements.txt, and the README gives the exact commands to reproduce every number on this page.",f:[]}
+];
+const barsHtml=g=>{if(!g)return"";const mn=g.min||0;return `<div class="lbars"><div class="lt">${g.title}</div>${g.rows.map(([n,v])=>`<div class="lr"><span>${n}</span><div class="lt2"><i style="width:${Math.max(2,(v-mn)/(g.max-mn)*100)}%"></i></div><b>${g.fmt?g.fmt(v):v+(g.unit||"")}</b></div>`).join("")}</div>`};
+document.getElementById("logItems").innerHTML=log.map(e=>`<article><h3>${e.t}</h3><div class="meta">${e.m}</div>${e.f&&e.f.length?`<div class="figs">${e.f.map(([n,l])=>`<div><span class="big">${n}</span><small>${l}</small></div>`).join("")}</div>`:""}${barsHtml(e.bars)}<p>${e.b}</p></article>`).join("");
+}
+</script>
+</body>
+</html>

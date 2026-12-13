@@ -1,0 +1,13 @@
+# Runtime + training dependencies (Python 3.12), pinned to the versions used for the results
+numpy==2.2.6
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.10.0
+lightgbm==4.7.0
+xgboost==2.1.4
+shap==0.54.1
+lime==0.2.0.1
+matplotlib==3.11.2
+joblib==1.6.0
+streamlit==1.68.0
+xlrd==2.0.2

@@ -1,0 +1,13 @@
+variant,family,n_features,cv_auc_mean,cv_auc_std,seconds
+"LR: integer codes, raw scale",linear,23,0.726,0.0109,2.3
+LR: one-hot SEX/EDU/MARRIAGE,linear,23,0.7272,0.0115,1.0
+LR: one-hot cats + PAY_x,linear,23,0.7689,0.0062,1.1
+LR: one-hot cats + PAY_x + signed-log money,linear,23,0.7754,0.0049,1.1
+LR: ... + engineered ratios,linear,30,0.7803,0.0052,0.7
+"LR: ... drop SEX, MARRIAGE",linear,28,0.7797,0.0051,0.5
+LR: ... drop BILL_AMT2-6,linear,25,0.7801,0.0049,0.3
+Tree: raw 23 features,tree,23,0.7827,0.0062,4.2
+Tree: + engineered ratios,tree,30,0.7858,0.0052,4.4
+"Tree: raw, drop SEX, MARRIAGE",tree,21,0.7824,0.0066,4.0
+"Tree: raw, drop BILL_AMT2-6",tree,18,0.783,0.0059,3.9
+"Tree: raw, drop all BILL_AMT",tree,17,0.7781,0.0051,4.1

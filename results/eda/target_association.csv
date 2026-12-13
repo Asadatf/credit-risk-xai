@@ -1,0 +1,24 @@
+feature,test,stat,p,effect,effect_name
+PAY_1,chi2,5365.96498,0.0,0.42292,Cramer V
+PAY_2,chi2,3474.46679,0.0,0.34032,Cramer V
+PAY_3,chi2,2622.46213,0.0,0.29566,Cramer V
+PAY_4,chi2,2341.46995,0.0,0.27937,Cramer V
+PAY_5,chi2,2197.6949,0.0,0.27066,Cramer V
+PAY_6,chi2,1886.83531,0.0,0.25079,Cramer V
+LIMIT_BAL,point-biserial,-0.15352,0.0,0.15352,|r|
+EDUCATION,chi2,160.40995,0.0,0.07312,Cramer V
+PAY_AMT1,point-biserial,-0.07293,0.0,0.07293,|r|
+PAY_AMT2,point-biserial,-0.05858,0.0,0.05858,|r|
+PAY_AMT4,point-biserial,-0.05683,0.0,0.05683,|r|
+PAY_AMT3,point-biserial,-0.05625,0.0,0.05625,|r|
+PAY_AMT5,point-biserial,-0.05512,0.0,0.05512,|r|
+PAY_AMT6,point-biserial,-0.05318,0.0,0.05318,|r|
+SEX,chi2,47.7088,0.0,0.03988,Cramer V
+MARRIAGE,chi2,28.13032,0.0,0.03062,Cramer V
+BILL_AMT1,point-biserial,-0.01964,0.00067,0.01964,|r|
+BILL_AMT2,point-biserial,-0.01419,0.01396,0.01419,|r|
+BILL_AMT3,point-biserial,-0.01408,0.01477,0.01408,|r|
+AGE,point-biserial,0.01389,0.01614,0.01389,|r|
+BILL_AMT4,point-biserial,-0.01016,0.07856,0.01016,|r|
+BILL_AMT5,point-biserial,-0.00676,0.24163,0.00676,|r|
+BILL_AMT6,point-biserial,-0.00537,0.35212,0.00537,|r|

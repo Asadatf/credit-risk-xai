@@ -1,0 +1,255 @@
+{
+  "final_model": "lightgbm",
+  "threshold": 0.285,
+  "features": [
+    "LIMIT_BAL",
+    "SEX",
+    "EDUCATION",
+    "MARRIAGE",
+    "AGE",
+    "PAY_1",
+    "PAY_2",
+    "PAY_3",
+    "PAY_4",
+    "PAY_5",
+    "PAY_6",
+    "BILL_AMT1",
+    "BILL_AMT2",
+    "BILL_AMT3",
+    "BILL_AMT4",
+    "BILL_AMT5",
+    "BILL_AMT6",
+    "PAY_AMT1",
+    "PAY_AMT2",
+    "PAY_AMT3",
+    "PAY_AMT4",
+    "PAY_AMT5",
+    "PAY_AMT6"
+  ],
+  "ranges": {
+    "LIMIT_BAL": [
+      10000.0,
+      1000000.0
+    ],
+    "SEX": [
+      1.0,
+      2.0
+    ],
+    "EDUCATION": [
+      1.0,
+      4.0
+    ],
+    "MARRIAGE": [
+      1.0,
+      3.0
+    ],
+    "AGE": [
+      21.0,
+      75.0
+    ],
+    "PAY_1": [
+      -2.0,
+      8.0
+    ],
+    "PAY_2": [
+      -2.0,
+      8.0
+    ],
+    "PAY_3": [
+      -2.0,
+      8.0
+    ],
+    "PAY_4": [
+      -2.0,
+      8.0
+    ],
+    "PAY_5": [
+      -2.0,
+      8.0
+    ],
+    "PAY_6": [
+      -2.0,
+      8.0
+    ],
+    "BILL_AMT1": [
+      -165580.0,
+      964511.0
+    ],
+    "BILL_AMT2": [
+      -69777.0,
+      983931.0
+    ],
+    "BILL_AMT3": [
+      -61506.0,
+      855086.0
+    ],
+    "BILL_AMT4": [
+      -81334.0,
+      891586.0
+    ],
+    "BILL_AMT5": [
+      -81334.0,
+      927171.0
+    ],
+    "BILL_AMT6": [
+      -339603.0,
+      961664.0
+    ],
+    "PAY_AMT1": [
+      0.0,
+      873552.0
+    ],
+    "PAY_AMT2": [
+      0.0,
+      1215471.0
+    ],
+    "PAY_AMT3": [
+      0.0,
+      896040.0
+    ],
+    "PAY_AMT4": [
+      0.0,
+      621000.0
+    ],
+    "PAY_AMT5": [
+      0.0,
+      426529.0
+    ],
+    "PAY_AMT6": [
+      0.0,
+      528666.0
+    ]
+  },
+  "train_means": {
+    "LIMIT_BAL": 167364.6667,
+    "SEX": 1.6047,
+    "EDUCATION": 1.8425,
+    "MARRIAGE": 1.5588,
+    "AGE": 35.4326,
+    "PAY_1": -0.0141,
+    "PAY_2": -0.1341,
+    "PAY_3": -0.1669,
+    "PAY_4": -0.2213,
+    "PAY_5": -0.2703,
+    "PAY_6": -0.2933,
+    "BILL_AMT1": 51100.5022,
+    "BILL_AMT2": 49012.2676,
+    "BILL_AMT3": 46861.8801,
+    "BILL_AMT4": 43156.6615,
+    "BILL_AMT5": 40164.4126,
+    "BILL_AMT6": 38675.9799,
+    "PAY_AMT1": 5623.5563,
+    "PAY_AMT2": 5879.9749,
+    "PAY_AMT3": 5215.7776,
+    "PAY_AMT4": 4790.3318,
+    "PAY_AMT5": 4769.9418,
+    "PAY_AMT6": 5229.9055
+  },
+  "cv_summary": [
+    {
+      "model": "logistic_regression",
+      "kind": "interpretable",
+      "trials": 30,
+      "cv_auc": 0.7765,
+      "cv_std": 0.0045,
+      "train_auc": 0.781,
+      "best_params": {
+        "m__C": 0.2801635158716261,
+        "m__class_weight": "balanced",
+        "m__l1_ratio": 1.0
+      },
+      "minutes": 1.6
+    },
+    {
+      "model": "decision_tree",
+      "kind": "interpretable",
+      "trials": 40,
+      "cv_auc": 0.7667,
+      "cv_std": 0.0054,
+      "train_auc": 0.7745,
+      "best_params": {
+        "class_weight": null,
+        "criterion": "entropy",
+        "max_depth": 6,
+        "min_samples_leaf": 290
+      },
+      "minutes": 0.1
+    },
+    {
+      "model": "random_forest",
+      "kind": "black box",
+      "trials": 25,
+      "cv_auc": 0.7856,
+      "cv_std": 0.005,
+      "train_auc": 0.849,
+      "best_params": {
+        "class_weight": "balanced_subsample",
+        "max_depth": null,
+        "max_features": 0.3591670111852695,
+        "min_samples_leaf": 53
+      },
+      "minutes": 3.1
+    },
+    {
+      "model": "xgboost",
+      "kind": "black box",
+      "trials": 40,
+      "cv_auc": 0.7859,
+      "cv_std": 0.0062,
+      "train_auc": 0.8237,
+      "best_params": {
+        "colsample_bytree": 0.502314474212375,
+        "learning_rate": 0.012151617026673379,
+        "max_depth": 5,
+        "min_child_weight": 25,
+        "n_estimators": 515,
+        "reg_alpha": 0.12122333327045808,
+        "reg_lambda": 0.7706460081641807,
+        "scale_pos_weight": 3.520625353173856,
+        "subsample": 0.5488360570031919
+      },
+      "minutes": 0.4
+    },
+    {
+      "model": "lightgbm",
+      "kind": "black box",
+      "trials": 40,
+      "cv_auc": 0.7872,
+      "cv_std": 0.0054,
+      "train_auc": 0.8408,
+      "best_params": {
+        "colsample_bytree": 0.7256176498949491,
+        "is_unbalance": false,
+        "learning_rate": 0.024291857109906573,
+        "min_child_samples": 54,
+        "n_estimators": 264,
+        "num_leaves": 28,
+        "reg_lambda": 18.65762858779244,
+        "subsample": 0.8861223846483287
+      },
+      "minutes": 7.6
+    },
+    {
+      "model": "mlp",
+      "kind": "black box",
+      "trials": 15,
+      "cv_auc": 0.7765,
+      "cv_std": 0.0039,
+      "train_auc": 0.7955,
+      "best_params": {
+        "m__alpha": 0.07852755494724252,
+        "m__hidden_layer_sizes": [
+          64,
+          32
+        ],
+        "m__learning_rate_init": 0.000816845589476017
+      },
+      "minutes": 0.3
+    }
+  ],
+  "explainer": {
+    "shap": "TreeExplainer, interventional, 100 background clients, probability scale",
+    "lime": "LimeTabularExplainer, regression on P(default), continuous features, kernel width default (0.75*sqrt(23)), 5000 samples, seed 0",
+    "shap_baseline": 0.21188285702553805
+  }
+}

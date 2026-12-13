@@ -1,0 +1,7 @@
+model,kind,trials,cv_auc,cv_std,train_auc,best_params,minutes
+lightgbm,black box,40,0.7872,0.0054,0.8408,"{'colsample_bytree': 0.7256176498949491, 'is_unbalance': False, 'learning_rate': 0.024291857109906573, 'min_child_samples': 54, 'n_estimators': 264, 'num_leaves': 28, 'reg_lambda': 18.65762858779244, 'subsample': 0.8861223846483287}",7.6
+xgboost,black box,40,0.7859,0.0062,0.8237,"{'colsample_bytree': 0.502314474212375, 'learning_rate': 0.012151617026673379, 'max_depth': 5, 'min_child_weight': 25, 'n_estimators': 515, 'reg_alpha': 0.12122333327045808, 'reg_lambda': 0.7706460081641807, 'scale_pos_weight': 3.520625353173856, 'subsample': 0.5488360570031919}",0.4
+random_forest,black box,25,0.7856,0.005,0.849,"{'class_weight': 'balanced_subsample', 'max_depth': None, 'max_features': 0.3591670111852695, 'min_samples_leaf': 53}",3.1
+logistic_regression,interpretable,30,0.7765,0.0045,0.781,"{'m__C': 0.2801635158716261, 'm__class_weight': 'balanced', 'm__l1_ratio': 1.0}",1.6
+mlp,black box,15,0.7765,0.0039,0.7955,"{'m__alpha': 0.07852755494724252, 'm__hidden_layer_sizes': (64, 32), 'm__learning_rate_init': 0.000816845589476017}",0.3
+decision_tree,interpretable,40,0.7667,0.0054,0.7745,"{'class_weight': None, 'criterion': 'entropy', 'max_depth': 6, 'min_samples_leaf': 290}",0.1

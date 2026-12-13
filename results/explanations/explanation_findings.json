@@ -1,0 +1,128 @@
+{
+  "chosen_lime_mode": "continuous",
+  "mode_means": {
+    "lime_r2": {
+      "continuous": 0.5078,
+      "discretized": 0.2513
+    },
+    "top3_agreement": {
+      "continuous": 0.3889,
+      "discretized": 0.6444
+    }
+  },
+  "cases": {
+    "high_fidelity_strong_agreement": {
+      "lime_mode": "continuous",
+      "row": 2154,
+      "y_true": 1,
+      "p_default": 0.33121317480788287,
+      "lime_r2": 0.5763483390540558,
+      "lime_surrogate_pred": 0.3945903722147004,
+      "lime_vs_blackbox_gap": 0.06337719740681752,
+      "shap_base": 0.21188285702553805,
+      "shap_recon": 0.3312131769342226,
+      "shap_abs_err": 2.12633971541365e-09,
+      "top3_agreement": 0.6666666666666666,
+      "dir_agreement": 1.0,
+      "top_lime": "PAY_1|PAY_2|LIMIT_BAL",
+      "top_shap": "PAY_2|LIMIT_BAL|BILL_AMT1",
+      "s": 1.2430150057207223
+    },
+    "low_fidelity": {
+      "lime_mode": "continuous",
+      "row": 4525,
+      "y_true": 0,
+      "p_default": 0.0932401300726384,
+      "lime_r2": 0.4255527821018982,
+      "lime_surrogate_pred": 0.18927963947782794,
+      "lime_vs_blackbox_gap": 0.09603950940518954,
+      "shap_base": 0.21188285702553805,
+      "shap_recon": 0.09324013022962777,
+      "shap_abs_err": 1.569893659514321e-10,
+      "top3_agreement": 0.3333333333333333,
+      "dir_agreement": 1.0,
+      "top_lime": "PAY_AMT1|LIMIT_BAL|PAY_5",
+      "top_shap": "LIMIT_BAL|PAY_4|PAY_1"
+    },
+    "strong_disagreement": {
+      "lime_mode": "continuous",
+      "row": 4539,
+      "y_true": 0,
+      "p_default": 0.3098828990343877,
+      "lime_r2": 0.47825203268226735,
+      "lime_surrogate_pred": 0.175491062388152,
+      "lime_vs_blackbox_gap": 0.1343918366462357,
+      "shap_base": 0.21188285702553805,
+      "shap_recon": 0.3098828885336066,
+      "shap_abs_err": 1.050078107800445e-08,
+      "top3_agreement": 0.0,
+      "dir_agreement": NaN,
+      "top_lime": "PAY_1|PAY_4|MARRIAGE",
+      "top_shap": "BILL_AMT1|PAY_AMT3|PAY_AMT1"
+    }
+  },
+  "stability_row": 4525,
+  "stability_top3_sets": [
+    [
+      "PAY_AMT1",
+      "LIMIT_BAL",
+      "PAY_5"
+    ],
+    [
+      "PAY_AMT1",
+      "PAY_5",
+      "EDUCATION"
+    ],
+    [
+      "PAY_AMT1",
+      "PAY_5",
+      "PAY_4"
+    ],
+    [
+      "PAY_AMT1",
+      "PAY_5",
+      "PAY_4"
+    ],
+    [
+      "PAY_AMT1",
+      "LIMIT_BAL",
+      "PAY_5"
+    ]
+  ],
+  "stability_r2": [
+    0.4256,
+    0.4377,
+    0.4559,
+    0.4396,
+    0.4628
+  ],
+  "stability_top3_identical_all_seeds": false,
+  "contrast_row": 2154,
+  "contrast_top3_sets": [
+    [
+      "PAY_1",
+      "PAY_2",
+      "LIMIT_BAL"
+    ],
+    [
+      "PAY_1",
+      "PAY_2",
+      "LIMIT_BAL"
+    ],
+    [
+      "PAY_1",
+      "PAY_2",
+      "LIMIT_BAL"
+    ],
+    [
+      "PAY_1",
+      "PAY_2",
+      "LIMIT_BAL"
+    ],
+    [
+      "PAY_1",
+      "PAY_2",
+      "LIMIT_BAL"
+    ]
+  ]
+}

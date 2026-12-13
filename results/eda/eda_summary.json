@@ -1,0 +1,313 @@
+{
+  "raw_shape": [
+    30000,
+    25
+  ],
+  "raw_columns": [
+    "ID",
+    "LIMIT_BAL",
+    "SEX",
+    "EDUCATION",
+    "MARRIAGE",
+    "AGE",
+    "PAY_0",
+    "PAY_2",
+    "PAY_3",
+    "PAY_4",
+    "PAY_5",
+    "PAY_6",
+    "BILL_AMT1",
+    "BILL_AMT2",
+    "BILL_AMT3",
+    "BILL_AMT4",
+    "BILL_AMT5",
+    "BILL_AMT6",
+    "PAY_AMT1",
+    "PAY_AMT2",
+    "PAY_AMT3",
+    "PAY_AMT4",
+    "PAY_AMT5",
+    "PAY_AMT6",
+    "default payment next month"
+  ],
+  "duplicate_ids": 0,
+  "exact_duplicate_rows": 35,
+  "missing_values": 0,
+  "education_counts_raw": {
+    "0": 14,
+    "1": 10585,
+    "2": 14030,
+    "3": 4917,
+    "4": 123,
+    "5": 280,
+    "6": 51
+  },
+  "marriage_counts_raw": {
+    "0": 54,
+    "1": 13659,
+    "2": 15964,
+    "3": 323
+  },
+  "pay_values_raw": [
+    -2,
+    -1,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "negative_bill_rows": 1930,
+  "clean_shape": [
+    30000,
+    24
+  ],
+  "n_features": 23,
+  "default_rate": 0.2212,
+  "most_skewed": {
+    "PAY_AMT2": 30.45,
+    "PAY_AMT3": 17.22,
+    "PAY_AMT1": 14.67,
+    "PAY_AMT4": 12.9,
+    "PAY_AMT5": 11.13,
+    "PAY_AMT6": 10.64
+  },
+  "target_association_top10": [
+    {
+      "feature": "PAY_1",
+      "effect_name": "Cramer V",
+      "effect": 0.423
+    },
+    {
+      "feature": "PAY_2",
+      "effect_name": "Cramer V",
+      "effect": 0.34
+    },
+    {
+      "feature": "PAY_3",
+      "effect_name": "Cramer V",
+      "effect": 0.296
+    },
+    {
+      "feature": "PAY_4",
+      "effect_name": "Cramer V",
+      "effect": 0.279
+    },
+    {
+      "feature": "PAY_5",
+      "effect_name": "Cramer V",
+      "effect": 0.271
+    },
+    {
+      "feature": "PAY_6",
+      "effect_name": "Cramer V",
+      "effect": 0.251
+    },
+    {
+      "feature": "LIMIT_BAL",
+      "effect_name": "|r|",
+      "effect": 0.154
+    },
+    {
+      "feature": "EDUCATION",
+      "effect_name": "Cramer V",
+      "effect": 0.073
+    },
+    {
+      "feature": "PAY_AMT1",
+      "effect_name": "|r|",
+      "effect": 0.073
+    },
+    {
+      "feature": "PAY_AMT2",
+      "effect_name": "|r|",
+      "effect": 0.059
+    }
+  ],
+  "target_association_bottom5": [
+    {
+      "feature": "BILL_AMT3",
+      "effect_name": "|r|",
+      "effect": 0.0141,
+      "p": 0.0148
+    },
+    {
+      "feature": "AGE",
+      "effect_name": "|r|",
+      "effect": 0.0139,
+      "p": 0.0161
+    },
+    {
+      "feature": "BILL_AMT4",
+      "effect_name": "|r|",
+      "effect": 0.0102,
+      "p": 0.0786
+    },
+    {
+      "feature": "BILL_AMT5",
+      "effect_name": "|r|",
+      "effect": 0.0068,
+      "p": 0.2416
+    },
+    {
+      "feature": "BILL_AMT6",
+      "effect_name": "|r|",
+      "effect": 0.0054,
+      "p": 0.3521
+    }
+  ],
+  "default_rate_by_SEX": [
+    {
+      "SEX": 1,
+      "mean": 0.242,
+      "size": 11888
+    },
+    {
+      "SEX": 2,
+      "mean": 0.208,
+      "size": 18112
+    }
+  ],
+  "default_rate_by_EDUCATION": [
+    {
+      "EDUCATION": 1,
+      "mean": 0.192,
+      "size": 10585
+    },
+    {
+      "EDUCATION": 2,
+      "mean": 0.237,
+      "size": 14030
+    },
+    {
+      "EDUCATION": 3,
+      "mean": 0.252,
+      "size": 4917
+    },
+    {
+      "EDUCATION": 4,
+      "mean": 0.071,
+      "size": 468
+    }
+  ],
+  "default_rate_by_MARRIAGE": [
+    {
+      "MARRIAGE": 1,
+      "mean": 0.235,
+      "size": 13659
+    },
+    {
+      "MARRIAGE": 2,
+      "mean": 0.209,
+      "size": 15964
+    },
+    {
+      "MARRIAGE": 3,
+      "mean": 0.236,
+      "size": 377
+    }
+  ],
+  "default_rate_by_PAY_1": [
+    {
+      "PAY_1": -2,
+      "mean": 0.132,
+      "size": 2759
+    },
+    {
+      "PAY_1": -1,
+      "mean": 0.168,
+      "size": 5686
+    },
+    {
+      "PAY_1": 0,
+      "mean": 0.128,
+      "size": 14737
+    },
+    {
+      "PAY_1": 1,
+      "mean": 0.339,
+      "size": 3688
+    },
+    {
+      "PAY_1": 2,
+      "mean": 0.691,
+      "size": 2667
+    },
+    {
+      "PAY_1": 3,
+      "mean": 0.758,
+      "size": 322
+    },
+    {
+      "PAY_1": 4,
+      "mean": 0.684,
+      "size": 76
+    },
+    {
+      "PAY_1": 5,
+      "mean": 0.5,
+      "size": 26
+    },
+    {
+      "PAY_1": 6,
+      "mean": 0.545,
+      "size": 11
+    },
+    {
+      "PAY_1": 7,
+      "mean": 0.778,
+      "size": 9
+    },
+    {
+      "PAY_1": 8,
+      "mean": 0.579,
+      "size": 19
+    }
+  ],
+  "top_correlated_pairs": [
+    [
+      "BILL_AMT1",
+      "BILL_AMT2",
+      0.951
+    ],
+    [
+      "BILL_AMT5",
+      "BILL_AMT6",
+      0.946
+    ],
+    [
+      "BILL_AMT4",
+      "BILL_AMT5",
+      0.94
+    ],
+    [
+      "BILL_AMT2",
+      "BILL_AMT3",
+      0.928
+    ],
+    [
+      "BILL_AMT3",
+      "BILL_AMT4",
+      0.924
+    ],
+    [
+      "BILL_AMT4",
+      "BILL_AMT6",
+      0.901
+    ],
+    [
+      "BILL_AMT2",
+      "BILL_AMT4",
+      0.892
+    ],
+    [
+      "BILL_AMT1",
+      "BILL_AMT3",
+      0.892
+    ]
+  ]
+}

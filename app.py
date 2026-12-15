@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 from common import BILL, CODES, LABELS, PAMT, PAY, PAY_CODES, RAW_FEATURES  # noqa: E402
 from xai import agreement  # noqa: E402  (also needed to unpickle the explainers)
+from app_logic import build_assessment_report, nice_value, validate  # noqa: E402
 
 st.set_page_config(page_title="Credit risk review", page_icon="◐", layout="wide",
                    initial_sidebar_state="expanded")
@@ -167,25 +168,9 @@ with st.sidebar:
     st.caption("Data: UCI Default of Credit Card Clients (Taiwan, 2005). Model: LightGBM, test ROC-AUC 0.781.")
 
 
-# ----------------------------------------------------------------------------- validation
-def validate(c: dict):
-    errors, warnings = [], []
-    if c["LIMIT_BAL"] <= 0:
-        errors.append("Credit limit must be greater than 0.")
-    if not 18 <= c["AGE"] <= 100:
-        errors.append("Age must be between 18 and 100.")
-    if any(c[a] < 0 for a in PAMT):
-        errors.append("Amounts paid can't be negative.")
-    for k in ["LIMIT_BAL", "AGE"] + BILL + PAMT:
-        lo, hi = RANGES[k]
-        if not lo <= c[k] <= hi:
-            warnings.append(f"{LABELS[k]} = {c[k]:,} is outside the range seen in training ({lo:,.0f} to {hi:,.0f}); "
-                            "the prediction there is an extrapolation.")
-    return errors, warnings
-
-
+# ----------------------------------------------------------------------------- validation (rules in src/app_logic.py)
 client = st.session_state.client
-errors, warnings = validate(client)
+errors, warnings = validate(client, RANGES)
 if errors:
     st.error("Please fix the client file: " + " ".join(errors))
     st.stop()
@@ -208,17 +193,6 @@ p = S["p_default"]; base = S["base_value"]
 
 
 # ----------------------------------------------------------------------------- helpers
-def nice_value(f, v):
-    v = int(v)
-    if f in PAY:
-        return PAY_CODES[v]
-    if f in CODES:
-        return CODES[f][v]
-    if f == "AGE":
-        return f"{v}"
-    return f"NT$ {v:,}"
-
-
 def bars(series: pd.Series, k: int = 8, show_value=True, scale=100, unit="pts"):
     top = series.reindex(series.abs().sort_values(ascending=False).index).head(k)
     mx = max(top.abs().max(), 1e-9)
@@ -259,49 +233,6 @@ def fidelity_band(r2):
     if r2 > 0.7: return "good", "#18794e", "#e6f6ec"
     if r2 > 0.5: return "moderate", "#8a5a00", "#fff1d6"
     return "poor", "#b42318", "#fde8e8"
-
-
-def build_assessment_report(c: dict, shap_res: dict, lime_res: dict, agree: dict) -> dict:
-    top_shap = shap_res["phi"].abs().sort_values(ascending=False).index[:5]
-    top_lime = lime_res["contrib"].abs().sort_values(ascending=False).index[:5]
-    return {
-        "generated_at": datetime.now().isoformat(timespec="seconds"),
-        "client": {
-            "raw_features": {f: int(c[f]) for f in RAW_FEATURES},
-            "display_values": {LABELS[f]: nice_value(f, c[f]) for f in RAW_FEATURES},
-        },
-        "prediction": {
-            "default_probability": float(shap_res["p_default"]),
-            "baseline_probability": float(shap_res["base_value"]),
-            "threshold": float(THRESHOLD),
-            "review_flag": bool(shap_res["p_default"] >= THRESHOLD),
-        },
-        "shap": {
-            "reconstructed": float(shap_res["reconstructed"]),
-            "model_output": float(shap_res["model_output"]),
-            "abs_error": float(shap_res["abs_error"]),
-            "top_5": [
-                {"feature": f, "label": LABELS[f], "contribution_probability_points": float(shap_res["phi"][f])}
-                for f in top_shap
-            ],
-        },
-        "lime": {
-            "fidelity_r2": float(lime_res["fidelity_r2"]),
-            "blackbox_pred": float(lime_res["blackbox_pred"]),
-            "surrogate_pred": float(lime_res["surrogate_pred"]),
-            "surrogate_gap": float(abs(lime_res["surrogate_pred"] - lime_res["blackbox_pred"])),
-            "top_5": [
-                {"feature": f, "label": LABELS[f], "contribution_probability_points": float(lime_res["contrib"][f])}
-                for f in top_lime
-            ],
-        },
-        "agreement": {
-            "top3_agreement": float(agree["topk_agreement"]),
-            "directional_agreement": (None if pd.isna(agree["directional_agreement"])
-                                      else float(agree["directional_agreement"])),
-            "shared_top_features": list(agree["shared"]),
-        },
-    }
 
 
 # ----------------------------------------------------------------------------- page
@@ -362,7 +293,7 @@ st.markdown(f'''<div class="card" style="margin-top:16px"><h4>Do the two methods
 <p class="sub" style="margin-top:12px">Ranked by absolute importance; shared features count once. Both use the original input fields, so the lists are directly comparable.</p></div>''',
             unsafe_allow_html=True)
 
-report = build_assessment_report(client, S, L, A)
+report = build_assessment_report(client, S, L, A, THRESHOLD)
 st.download_button(
     "Download assessment (JSON)",
     data=json.dumps(report, indent=2),

@@ -135,7 +135,7 @@ def test_results_table_matches_report():
 
 
 def test_black_box_gain_over_baseline():
-    te = pd.read_csv(EXP / "model_comparison_test.csv").set_index("model")
+    te = pd.read_csv(EXP / "model_comparison_test.csv").set_index("model")[["test_auc", "test_pr_auc"]]
     gain = te.loc["lightgbm"] - te.loc["logistic_regression"]
     assert as_printed(gain["test_auc"], 0.016)                   # "+0.016 test AUC"
     assert as_printed(gain["test_pr_auc"], 0.027)                # "+0.027 PR-AUC"

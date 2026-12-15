@@ -5,7 +5,8 @@ ML course, Project 2: build and deploy an explainable ML application.
 Given one credit-card client's last six months of history, the app predicts the probability that the client
 **defaults on next month's payment**. It explains that prediction two ways, with **SHAP** (the basic Shapley value from course Ch20) and **LIME**,
 and shows diagnostics for both: LIME fidelity R², SHAP baseline, reconstruction and error, and top-3 and directional
-agreement between the two.
+agreement between the two. The app can also export each assessment (inputs, prediction, SHAP/LIME diagnostics and agreement)
+as a JSON file for review or audit trails.
 
 - **Live app:** https://credit-xai-asadatf.streamlit.app (how to test it: [TESTING.md](TESTING.md))
 - **Report:** [report/project_report.pdf](report/project_report.pdf) (LaTeX source in `report/latex/`)

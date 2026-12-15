@@ -6,6 +6,7 @@ explanations plus their diagnostics.
 """
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import joblib
@@ -17,6 +18,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 from common import BILL, CODES, LABELS, PAMT, PAY, PAY_CODES, RAW_FEATURES  # noqa: E402
 from xai import agreement  # noqa: E402  (also needed to unpickle the explainers)
+from app_logic import build_assessment_report, nice_value, validate  # noqa: E402
 
 st.set_page_config(page_title="Credit risk review", page_icon="◐", layout="wide",
                    initial_sidebar_state="expanded")
@@ -166,25 +168,9 @@ with st.sidebar:
     st.caption("Data: UCI Default of Credit Card Clients (Taiwan, 2005). Model: LightGBM, test ROC-AUC 0.781.")
 
 
-# ----------------------------------------------------------------------------- validation
-def validate(c: dict):
-    errors, warnings = [], []
-    if c["LIMIT_BAL"] <= 0:
-        errors.append("Credit limit must be greater than 0.")
-    if not 18 <= c["AGE"] <= 100:
-        errors.append("Age must be between 18 and 100.")
-    if any(c[a] < 0 for a in PAMT):
-        errors.append("Amounts paid can't be negative.")
-    for k in ["LIMIT_BAL", "AGE"] + BILL + PAMT:
-        lo, hi = RANGES[k]
-        if not lo <= c[k] <= hi:
-            warnings.append(f"{LABELS[k]} = {c[k]:,} is outside the range seen in training ({lo:,.0f} to {hi:,.0f}); "
-                            "the prediction there is an extrapolation.")
-    return errors, warnings
-
-
+# ----------------------------------------------------------------------------- validation (rules in src/app_logic.py)
 client = st.session_state.client
-errors, warnings = validate(client)
+errors, warnings = validate(client, RANGES)
 if errors:
     st.error("Please fix the client file: " + " ".join(errors))
     st.stop()
@@ -207,17 +193,6 @@ p = S["p_default"]; base = S["base_value"]
 
 
 # ----------------------------------------------------------------------------- helpers
-def nice_value(f, v):
-    v = int(v)
-    if f in PAY:
-        return PAY_CODES[v]
-    if f in CODES:
-        return CODES[f][v]
-    if f == "AGE":
-        return f"{v}"
-    return f"NT$ {v:,}"
-
-
 def bars(series: pd.Series, k: int = 8, show_value=True, scale=100, unit="pts"):
     top = series.reindex(series.abs().sort_values(ascending=False).index).head(k)
     mx = max(top.abs().max(), 1e-9)
@@ -317,6 +292,15 @@ st.markdown(f'''<div class="card" style="margin-top:16px"><h4>Do the two methods
 <div class="stat"><b style="font-size:15px">{" · ".join(LABELS[f] for f in A["top_lime"])}</b><small>LIME top 3</small></div></div>
 <p class="sub" style="margin-top:12px">Ranked by absolute importance; shared features count once. Both use the original input fields, so the lists are directly comparable.</p></div>''',
             unsafe_allow_html=True)
+
+report = build_assessment_report(client, S, L, A, THRESHOLD)
+st.download_button(
+    "Download assessment (JSON)",
+    data=json.dumps(report, indent=2),
+    file_name=f"credit-risk-assessment-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json",
+    mime="application/json",
+    use_container_width=True,
+)
 
 @st.cache_resource
 def _plot_lock():

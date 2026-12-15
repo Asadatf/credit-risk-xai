@@ -5,7 +5,8 @@ ML course, Project 2: build and deploy an explainable ML application.
 Given one credit-card client's last six months of history, the app predicts the probability that the client
 **defaults on next month's payment**. It explains that prediction two ways, with **SHAP** (the basic Shapley value from course Ch20) and **LIME**,
 and shows diagnostics for both: LIME fidelity R², SHAP baseline, reconstruction and error, and top-3 and directional
-agreement between the two.
+agreement between the two. The app can also export each assessment (inputs, prediction, SHAP/LIME diagnostics and agreement)
+as a JSON file for review or audit trails.
 
 - **Live app:** https://credit-xai-asadatf.streamlit.app (how to test it: [TESTING.md](TESTING.md))
 - **Report:** [report/project_report.pdf](report/project_report.pdf) (LaTeX source in `report/latex/`)
@@ -26,6 +27,9 @@ agreement between the two.
 | `src/s04_evaluate_explanations.py` | LIME/SHAP diagnostics on 30 random test clients, representative cases, 5-seed stability → `results/explanations/` |
 | `src/s05_lime_settings.py` | LIME settings study (scale, kernel width, discretisation, categorical repayment status) → `results/explanations/lime_settings_*.csv` |
 | `src/s06_save_explainers.py` | Builds the explainers once and saves `artifacts/explainers.joblib` |
+| `src/app_logic.py` | The app's Streamlit-free logic (input validation, value formatting, JSON export), moved out of `app.py` so it can be unit-tested |
+| `tests/` | `pytest` suite that checks the data, split and experiment records against the numbers in the report, and the app's logic and saved model against TESTING.md |
+| `.github/workflows/tests.yml` | CI: runs the test suite on every push and pull request |
 | `artifacts/` | `model.joblib`, `explainers.joblib`, `model_meta.json` (threshold, ranges, CV summary), train/test splits |
 | `results/` | Every experiment record: EDA tables, every tuning trial, model comparisons, explanation evaluation |
 
@@ -54,6 +58,26 @@ streamlit run app.py
 ```
 
 Every random step uses a fixed seed (split and CV: 42; LIME: 0; 30-row sample: 2026).
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest -v
+```
+
+The tests need only the files already in the repository (no data download, no retraining). They check that the
+repository still matches the report:
+
+- **Data and cleaning** (`tests/test_report_consistency.py`): 30,000 clients, 22.1% defaults, no missing values, undocumented
+  EDUCATION and MARRIAGE codes merged into 'other', negative bills kept, and an 80/20 stratified split that holds every client exactly once.
+- **Experiment records**: the 12 preprocessing variants (Table 2), the number of tuning trials per model (Table 3), the CV and
+  test results (Table 4), and the accuracy, precision, recall and F1 at the 0.285 threshold, recomputed from the saved model.
+- **App logic** (`tests/test_app_logic.py`): the input rules from TESTING.md step 6, formatting of coded values, and the JSON export.
+- **Saved artifacts** (`tests/test_artifacts.py`): test ROC-AUC 0.781, and the Late, Low and edited-Late presets from TESTING.md.
+  A dependency upgrade that silently changes predictions makes these fail.
+
+GitHub Actions runs the same suite on every push and pull request (`.github/workflows/tests.yml`).
 
 ## Method notes
 

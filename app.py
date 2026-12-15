@@ -6,6 +6,7 @@ explanations plus their diagnostics.
 """
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import joblib
@@ -260,6 +261,49 @@ def fidelity_band(r2):
     return "poor", "#b42318", "#fde8e8"
 
 
+def build_assessment_report(c: dict, shap_res: dict, lime_res: dict, agree: dict) -> dict:
+    top_shap = shap_res["phi"].abs().sort_values(ascending=False).index[:5]
+    top_lime = lime_res["contrib"].abs().sort_values(ascending=False).index[:5]
+    return {
+        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "client": {
+            "raw_features": {f: int(c[f]) for f in RAW_FEATURES},
+            "display_values": {LABELS[f]: nice_value(f, c[f]) for f in RAW_FEATURES},
+        },
+        "prediction": {
+            "default_probability": float(shap_res["p_default"]),
+            "baseline_probability": float(shap_res["base_value"]),
+            "threshold": float(THRESHOLD),
+            "review_flag": bool(shap_res["p_default"] >= THRESHOLD),
+        },
+        "shap": {
+            "reconstructed": float(shap_res["reconstructed"]),
+            "model_output": float(shap_res["model_output"]),
+            "abs_error": float(shap_res["abs_error"]),
+            "top_5": [
+                {"feature": f, "label": LABELS[f], "contribution_probability_points": float(shap_res["phi"][f])}
+                for f in top_shap
+            ],
+        },
+        "lime": {
+            "fidelity_r2": float(lime_res["fidelity_r2"]),
+            "blackbox_pred": float(lime_res["blackbox_pred"]),
+            "surrogate_pred": float(lime_res["surrogate_pred"]),
+            "surrogate_gap": float(abs(lime_res["surrogate_pred"] - lime_res["blackbox_pred"])),
+            "top_5": [
+                {"feature": f, "label": LABELS[f], "contribution_probability_points": float(lime_res["contrib"][f])}
+                for f in top_lime
+            ],
+        },
+        "agreement": {
+            "top3_agreement": float(agree["topk_agreement"]),
+            "directional_agreement": (None if pd.isna(agree["directional_agreement"])
+                                      else float(agree["directional_agreement"])),
+            "shared_top_features": list(agree["shared"]),
+        },
+    }
+
+
 # ----------------------------------------------------------------------------- page
 for w in warnings:
     st.markdown(f'<div class="warn">⚠ {w}</div>', unsafe_allow_html=True)
@@ -317,6 +361,15 @@ st.markdown(f'''<div class="card" style="margin-top:16px"><h4>Do the two methods
 <div class="stat"><b style="font-size:15px">{" · ".join(LABELS[f] for f in A["top_lime"])}</b><small>LIME top 3</small></div></div>
 <p class="sub" style="margin-top:12px">Ranked by absolute importance; shared features count once. Both use the original input fields, so the lists are directly comparable.</p></div>''',
             unsafe_allow_html=True)
+
+report = build_assessment_report(client, S, L, A)
+st.download_button(
+    "Download assessment (JSON)",
+    data=json.dumps(report, indent=2),
+    file_name=f"credit-risk-assessment-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json",
+    mime="application/json",
+    use_container_width=True,
+)
 
 @st.cache_resource
 def _plot_lock():

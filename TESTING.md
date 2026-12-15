@@ -21,6 +21,7 @@ If the page shows "This app has gone to sleep", click the button and wait about 
   - **Why this score:** the three factors that moved the risk most, in plain sentences.
   - **How each factor moved the risk:** red bars raise the risk, blue bars lower it, in percentage points.
   - **Model check:** the technical evidence, listed below.
+  - **Download assessment (JSON):** exports the current client inputs, prediction, SHAP/LIME diagnostics and agreement metrics.
 
 ## Test steps (about 5 minutes)
 
@@ -45,6 +46,9 @@ If the page shows "This app has gone to sleep", click the button and wait about 
    - **Age** = 15, or Age = 110
 
    For a warning instead of an error, set **Credit limit** = 2,000,000. The training data maxed out at 1,000,000, so the app still predicts but warns that it is extrapolating. The payment boxes don't accept negative numbers at all.
+7. **Download check.**
+   - Click **Download assessment (JSON)**.
+   - Open the file and verify it contains: `client.raw_features`, `prediction.default_probability`, `shap.top_5`, `lime.top_5`, and `agreement.top3_agreement`.
 
 ## Questions you should be able to answer
 

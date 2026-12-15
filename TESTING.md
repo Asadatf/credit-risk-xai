@@ -61,3 +61,8 @@ If the page shows "This app has gone to sleep", click the button and wait about 
 | Does the app retrain? | No. It loads `artifacts/model.joblib` and `artifacts/explainers.joblib` once at start-up. |
 
 The full method and results are in `report/project_report.pdf`.
+
+## Automated checks
+
+Steps 1, 2, 4, 5, 6 and 7 are also covered by the `pytest` suite, which GitHub Actions runs on every push and pull request.
+To run it locally: `pip install -r requirements-dev.txt && pytest -v`.
